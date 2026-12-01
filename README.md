@@ -299,6 +299,14 @@ docker compose logs --tail=100 yingxu
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
 
+## v1.4.8 ISO 原盘入库与整理修复
+
+- 支持 ISO 原盘转存和整理，保留原盘文件。
+- 修复手动选择 TMDB 后确认入库按钮消失。
+- AI 识别与 115 转存日志补充具体失败原因。
+- RE0 资源详情隐藏不可用的重新关联入口。
+- Docker 启动时优先使用比数据卷内运行包更新的镜像版本。
+
 ## v1.4.6 版本更新
 
 修复bug

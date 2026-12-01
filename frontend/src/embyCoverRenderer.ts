@@ -33,16 +33,20 @@ export type CoverTypography={
  title_size:number;subtitle_size:number;title_font:keyof typeof titleFonts;subtitle_font:keyof typeof subtitleFonts;
 };
 export const defaultTypography:CoverTypography={title_size:139,subtitle_size:60,title_font:'zongyi',subtitle_font:'sans'};
-export async function loadCoverTitleFont(key:CoverTypography['title_font']){
+export async function loadCoverTitleFont(key:CoverTypography['title_font'],source?:ArrayBuffer){
  const font=titleFonts[key];
  if(!('local' in font))return;
  const family=font.family.slice(1,-1);
  for(const loaded of document.fonts){
   if(loaded.family===family&&loaded.status==='loaded')return;
  }
- const face=new FontFace(family,font.local.map(name=>'local('+JSON.stringify(name)+')').join(', '),{weight:'800'});
- try{document.fonts.add(await face.load());}
- catch{throw new Error('当前浏览器读取不到「'+font.label+'」。请在生成封面的设备安装该字体，或选择其他字体。');}
+ try{
+  const face=new FontFace(family,source??font.local.map(name=>'local('+JSON.stringify(name)+')').join(', '),{weight:'800'});
+  document.fonts.add(await face.load());
+ }catch{
+  throw new Error(source?'封面字体文件无法加载：「'+font.label+'」。请检查文件格式及完整性。':
+   '当前浏览器读取不到「'+font.label+'」。请在生成封面的设备安装该字体，或选择其他字体。');
+ }
 }
 function coverImage(ctx:CanvasRenderingContext2D,image:ImageBitmap|HTMLCanvasElement,x:number,y:number,w:number,h:number){
  const factor=Math.max(w/image.width,h/image.height);

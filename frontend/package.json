@@ -1,11 +1,12 @@
 {
   "name": "yingxu-web",
   "private": true,
-  "version": "1.4.6",
+  "version": "1.4.7",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
-    "build": "tsc -b && vite build"
+    "build": "tsc -b && vite build && npm run build:cover",
+    "build:cover": "tsc -p tsconfig.cover.json"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.0.0",

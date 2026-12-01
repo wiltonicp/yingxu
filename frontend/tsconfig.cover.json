@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "cover-build" },
+  "include": ["src/embyCoverRenderer.ts"]
+}

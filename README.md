@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.6-2563eb?style=flat-square" alt="版本 1.4.6" />
+  <img src="https://img.shields.io/badge/version-1.5.0-2563eb?style=flat-square" alt="版本 1.5.0" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.4.6-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.4.6" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.5.0-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.5.0" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.4.6 已发布**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.5.0**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.4.6 目标 |
+| 项目 | v1.5.0 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.4.6`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.4.6`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.5.0`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.5.0`。
 
 部署前请确认：
 
@@ -298,6 +298,13 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.5.0 小映管家
+
+- 新增小映管家对话工作台。可按片名、年份、画质或同季集数找片，核对候选后确认转存或订阅；普通用户的限定申请需人工审核。状态区分提交、转存、整理、入库和 Emby 可见；可见不代表已验证播放。
+- 经典工作台保留，可从顶栏或移动端「更多」切换，也可按当前浏览器和账号选择登录首页。输入 `/` 可查看订阅、入库记录、任务和申请，待审核入口仅管理员可用。
+- 支持在同一浏览器和账号内恢复对话，默认保留 1 小时；另可选择不保留、5 分钟或当天。历史卡片只供查看，涉及转存、订阅等操作须重新核对并确认。
+- 启用 AI 找片：管理员在「插件 → AI 识别」保存支持 JSON 输出的 Chat Completions 模型 ID、HTTPS API 地址和 API Key，并为后端设置 `YINGXU_AI_FIND_ENABLED=1`；AI 识别的开关不控制找片。需配置 TMDB，TG、115、RE0、Emby 按需沿用经典工作台的连接。缺少模型配置或模型异常时不切换备用模型。
 
 ## v1.4.8 ISO 原盘入库与整理修复
 

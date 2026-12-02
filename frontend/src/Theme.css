@@ -34,14 +34,23 @@
 
 .header-theme-icon,.header-account-trigger{border:0;background:transparent;box-shadow:none}
 .header-theme-icon{width:40px;min-height:40px;padding:0;border-radius:12px}
+.af-classic-entry{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ gap:6px;min-width:40px;min-height:40px;padding:0 9px;border-radius:12px;
+ font-size:14px;font-weight:500;line-height:1;white-space:nowrap;
+}
+.af-classic-entry:link,.af-classic-entry:visited{color:inherit;text-decoration:none}
+.af-classic-entry:focus-visible{outline:2px solid light-dark(#286ec5,#8abaff);outline-offset:3px}
+@media(max-width:1000px){.af-classic-entry{padding:0}.af-classic-entry>span{display:none}}
 .header-account-trigger{gap:8px;padding:3px 6px;border-radius:14px;anchor-name:--header-account}
 .header-account-trigger b{max-width:min(11rem,34vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-account-trigger svg{flex:none}
-.header-theme-icon:hover,.header-account-trigger:hover{background:light-dark(#e6eef8,#20344b)}
+.header-theme-icon:hover,.header-account-trigger:hover,.af-classic-entry:hover{background:light-dark(#e6eef8,#20344b)}
 .header-account-menu{
  position:fixed;inset:auto;position-anchor:--header-account;
  top:anchor(bottom);right:anchor(right);margin:8px 0 0;
- min-width:156px;padding:8px;border:1px solid var(--line);border-radius:14px;
+ width:min(20rem,calc(100dvw - 24px));max-height:calc(100dvh - 100px);overflow:auto;
+ padding:8px;border:1px solid var(--line);border-radius:14px;
  background:light-dark(#fff,#192432);color:inherit;box-shadow:0 12px 32px #0b172533;
 }
 .header-account-role{padding:6px 10px;color:var(--muted);font-size:12px}

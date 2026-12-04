@@ -1,292 +1,1349 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Compass, ListChecks, LoaderCircle, LogOut, Settings} from 'lucide-react';
-import {Brand} from './Brand';
+import {
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  Compass,
+  Flame,
+  Inbox,
+  ListChecks,
+  LoaderCircle,
+  MessageSquare,
+  Moon,
+  Search,
+  Settings,
+  Star,
+  Sun,
+  X,
+} from 'lucide-react';
+import {useColorMode} from './Theme';
+import {AmbientStage, BrandLensMark, GlassToast, useGlassToast} from './themes/LiquidGlassPrimitives';
+import {AccountPreferencesPanel} from './AccountPreferencesPanel';
 import {api, type Media, type MediaRequest, type Subscription} from './api';
 import './AiFindPage.css';
-import {XiaoyingPosterRecords,latestRecords,subscriptionRecords,type LatestMedia,type PosterRecord} from './XiaoyingSubscriptions';
-import {readXiaoyingPreferences,XiaoyingPreferences,xiaoyingExpiry} from './XiaoyingPreferences';
-import {clearXiaoyingHistory,readXiaoyingHistory,writeXiaoyingHistory,type Ack,type Result,type Reply,type Turn,type RecordPanel} from './XiaoyingHistory';
+import {XiaoyingPosterRecords, latestRecords, subscriptionRecords, type LatestMedia, type PosterRecord} from './XiaoyingSubscriptions';
+import {readXiaoyingPreferences, xiaoyingExpiry} from './XiaoyingPreferences';
+import {clearXiaoyingHistory, readXiaoyingHistory, writeXiaoyingHistory, type Ack, type Result, type Reply, type Turn, type RecordPanel} from './XiaoyingHistory';
 
-type Task={title:string;state:string;job_id?:number;at:number};
-type Panel='subscriptions'|'latest'|'tasks'|'reviews';
-const sourceLabels:Record<string,string>={not_found:'未找到资源',mismatch:'已检查的候选没有符合条件的资源',unavailable:'读取失败或来源未配置',partial:'已有候选；部分清单读取失败',found:'已核实候选'};
-const taskLabels:Record<string,string>={queued:'已提交，正在排队',transferring:'正在转存',transferred:'已转存，还没整理入库',organizing:'已转存，正在整理',organize_failed:'已转存，不过整理没完成。请查看整理记录。',failed:'转存没完成，请在任务详情核对来源和授权。',needs_check:'结果还没核实，请查看任务进度',accepted:'已提交，还没确认入库',rejected:'这次没提交成功，请重新核对',review_pending:'申请已送审，等管理员处理',review_approved:'审核已通过，还没确认入库',review_rejected:'申请未通过审核'};
-const panels:Record<Panel,string>={subscriptions:'我的订阅',latest:'入库记录',tasks:'任务进度',reviews:'待审核'};
-const panelWaiting:Record<Panel,string>={subscriptions:'小映去看看你的订阅…',latest:'小映去看看最近入库了什么…',tasks:'小映正在核对任务进度…',reviews:'小映去看看有哪些申请待审核…'};
-const shortcuts=[
- {name:'找片',alias:'zhaopian',action:'find',hint:'输入片名、年份或想补的季集'},
- {name:'订阅',alias:'dingyue',action:'subscriptions',hint:'查看自己的订阅'},
- {name:'入库记录',alias:'ruku',action:'latest',hint:'查看你能访问的最近入库'},
- {name:'任务',alias:'renwu',action:'tasks',hint:'查看提交、转存、整理和审核进度'},
- {name:'清空',alias:'qingkong',action:'clear',hint:'只清除本地对话，不取消任务'},
- {name:'待审核',alias:'daishenhe',action:'reviews',hint:'查看待审核的申请'},
+type Task = {title: string; state: string; job_id?: number; at: number};
+type RankingItem = Media & {overview?: string; score?: number | null};
+type Panel = 'subscriptions' | 'latest' | 'tasks' | 'ranking' | 'reviews';
+
+const sourceLabels: Record<string, string> = {
+  not_found: '未找到资源',
+  mismatch: '已检查的候选没有符合条件的资源',
+  unavailable: '读取失败或来源未配置',
+  partial: '已有候选；部分清单读取失败',
+  found: '已核实候选',
+};
+
+const taskLabels: Record<string, string> = {
+  queued: '已提交，正在排队',
+  transferring: '正在转存',
+  transferred: '已转存，还没整理入库',
+  organizing: '已转存，正在整理',
+  organize_failed: '已转存，不过整理没完成。请查看整理记录。',
+  failed: '转存没完成，请在任务详情核对来源和授权。',
+  needs_check: '结果还没核实，请查看任务进度',
+  accepted: '已提交，还没确认入库',
+  rejected: '这次没提交成功，请重新核对',
+  review_pending: '申请已送审，等管理员处理',
+  review_approved: '审核已通过，还没确认入库',
+  review_rejected: '申请未通过审核',
+};
+
+const taskProgressMeta: Record<string, {pct: number; color: string; badge: string}> = {
+  queued: {pct: 22, color: '#007AFF', badge: '排队中'},
+  accepted: {pct: 26, color: '#007AFF', badge: '已受理'},
+  transferring: {pct: 48, color: '#007AFF', badge: '转存中'},
+  transferred: {pct: 66, color: '#5856D6', badge: '已转存'},
+  organizing: {pct: 84, color: '#5856D6', badge: '整理中'},
+  organized: {pct: 100, color: '#34C759', badge: '已入库'},
+  review_pending: {pct: 36, color: '#FF9500', badge: '待审核'},
+  review_approved: {pct: 62, color: '#34C759', badge: '已通过'},
+  needs_check: {pct: 55, color: '#FF9500', badge: '待核对'},
+  organize_failed: {pct: 100, color: '#FF3B30', badge: '整理异常'},
+  failed: {pct: 100, color: '#FF3B30', badge: '转存失败'},
+  rejected: {pct: 100, color: '#FF3B30', badge: '未提交'},
+  review_rejected: {pct: 100, color: '#FF3B30', badge: '未通过'},
+};
+
+const panelMeta: Record<Panel, {label: string; sheetTitle: string; waiting: string; color: string}> = {
+  subscriptions: {
+    label: '我的订阅',
+    sheetTitle: '我的订阅 · 追更中',
+    waiting: '小映去看看你的订阅…',
+    color: '#007AFF',
+  },
+  latest: {
+    label: '入库记录',
+    sheetTitle: '最近入库记录',
+    waiting: '小映去看看最近入库了什么…',
+    color: '#5856D6',
+  },
+  tasks: {
+    label: '任务进度',
+    sheetTitle: '当前任务进度',
+    waiting: '小映正在核对任务进度…',
+    color: '#34C759',
+  },
+  ranking: {
+    label: '排行榜',
+    sheetTitle: '本周热门影视榜',
+    waiting: '小映正在获取本周热门榜单…',
+    color: '#FF9500',
+  },
+  reviews: {
+    label: '待审核',
+    sheetTitle: '待审核申请',
+    waiting: '小映去看看有哪些申请待审核…',
+    color: '#AF52DE',
+  },
+};
+
+const shortcuts = [
+  {name: '找片', alias: 'zhaopian', title: '精准搜片', action: 'find', hint: '输入片名、年份或想补的季集', color: '#007AFF'},
+  {name: '订阅', alias: 'dingyue', title: '我的订阅', action: 'subscriptions', hint: '查看自己的订阅与追更进度', color: '#5856D6'},
+  {name: '入库记录', alias: 'ruku', title: '最近入库', action: 'latest', hint: '查看你能访问的最近入库', color: '#34C759'},
+  {name: '任务', alias: 'renwu', title: '任务进度', action: 'tasks', hint: '查看提交、转存、整理和审核进度', color: '#0EA5E9'},
+  {name: '排行榜', alias: 'paihangbang', title: '本周热榜', action: 'ranking', hint: '查看 TMDB 本周热门影视', color: '#FF9500'},
+  {name: '待审核', alias: 'daishenhe', title: '待审核申请', action: 'reviews', hint: '查看待审核的订阅申请', color: '#AF52DE'},
+  {name: '清空', alias: 'qingkong', title: '清空对话', action: 'clear', hint: '只清除本地对话，不取消任务', color: '#8E8E93'},
 ] as const;
-function searchError(error:unknown){
- const detail=error instanceof Error?error.message:'';
- const known:Record<string,string>={
-  '选择或确认已失效，请重新搜索':'这次选择过期了。请重新找片，再选一次。',
-  '请先搜索，再选择候选作品':'小映还没有候选清单。请先告诉我片名。',
-  '该序号不在候选中':'这个序号不在候选清单里。请选一个现有序号。',
-  '请只输入片名和筛选条件，不要输入链接或凭证':'请不要在对话里发链接或凭证；找片时只要告诉小映片名和筛选条件。',
-  '小映还没启用，或模型还没配置好。请联系管理员。':detail,
-  '小映这次没能理解你的消息。请稍后重试；如果一直这样，请联系管理员检查模型。':detail,
- };
- return Object.hasOwn(known,detail)?known[detail]:'小映暂时没查到结果。请稍后重试；如果一直这样，请联系管理员。';
+
+function searchError(error: unknown) {
+  const detail = error instanceof Error ? error.message : '';
+  const known: Record<string, string> = {
+    '选择或确认已失效，请重新搜索': '这次选择过期了。请重新找片，再选一次。',
+    '请先搜索，再选择候选作品': '小映还没有候选清单。请先告诉我片名。',
+    '该序号不在候选中': '这个序号不在候选清单里。请选一个现有序号。',
+    '请只输入片名和筛选条件，不要输入链接或凭证': '请不要在对话里发链接或凭证；找片时只要告诉小映片名和筛选条件。',
+    '小映还没启用，或模型还没配置好。请联系管理员。': detail,
+    '小映这次没能理解你的消息。请稍后重试；如果一直这样，请联系管理员检查模型。': detail,
+  };
+  return Object.hasOwn(known, detail) ? known[detail] : '小映暂时没查到结果。请稍后重试；如果一直这样，请联系管理员。';
 }
-function receiptMessage(ack:Ack){
- if(ack.state==='accepted'){
-  if(ack.action==='request')return ack.status==='pending'||!ack.status?'申请已送审，等管理员处理；这不代表已经入库。':'申请已登记，请到任务进度查看审核状态。';
-  if(ack.action==='subscribe')return '订阅已提交，可以在「我的订阅」看进展，还没确认入库。';
-  if(ack.action==='TG 档案'||ack.action==='RE0')return '转存任务已提交。转存、整理和播放状态还要分别核对。';
-  return '小映收到了回执，请到任务进度核对提交状态。';
- }
- return ack.message||taskLabels[ack.state]||'小映还没核实这次提交，请到任务进度看看。';
+
+function receiptMessage(ack: Ack) {
+  if (ack.state === 'accepted') {
+    if (ack.action === 'request') return ack.status === 'pending' || !ack.status ? '申请已送审，等管理员处理；这不代表已经入库。' : '申请已登记，请到任务进度查看审核状态。';
+    if (ack.action === 'subscribe') return '订阅已提交，可以在「我的订阅」看进展，还没确认入库。';
+    if (ack.action === 'TG 档案' || ack.action === 'RE0') return '转存任务已提交。转存、整理和播放状态还要分别核对。';
+    return '小映收到了回执，请到任务进度核对提交状态。';
+  }
+  return ack.message || taskLabels[ack.state] || '小映还没核实这次提交，请到任务进度看看。';
 }
+
 // Display context only; typed choices are still resolved by the search API.
-const ordinalText=/^(?:选择\s*)?第?\s*([1-9]|1[0-9]|20|[一二两三四五六七八九十])\s*(?:个|部|项)?$/;
-function versionWaiting(media?:Media){
- const title=media?.title.trim();
- return title&&[...title].length<=18&&!/[\r\n《》]/.test(title)&&media?.year&&/^\d{4}$/.test(media.year)
-  ?`小映去看看《${title}》（${media.year}）有哪些版本…`
-  :'小映去看看这部有哪些版本…';
+const ordinalText = /^(?:选择\s*)?第?\s*([1-9]|1[0-9]|20|[一二两三四五六七八九十])\s*(?:个|部|项)?$/;
+
+function versionWaiting(media?: Media) {
+  const title = media?.title.trim();
+  return title && [...title].length <= 18 && !/[\r\n《》]/.test(title) && media?.year && /^\d{4}$/.test(media.year)
+    ? `小映去看看《${title}》（${media.year}）有哪些版本…`
+    : '小映去看看这部有哪些版本…';
 }
-function Poster({media}:{media:Media}){
- return <span className="af-poster">{media.poster?<img src={'https://image.tmdb.org/t/p/w185'+media.poster} alt="" loading="lazy"/>:<Compass aria-hidden="true" size={24}/>}</span>;
+
+function Poster({media}: {media: Media}) {
+  return (
+    <span className="af-poster">
+      {media.poster ? <img src={'https://image.tmdb.org/t/p/w185' + media.poster} alt="" loading="lazy" /> : <Compass aria-hidden="true" size={24} />}
+    </span>
+  );
 }
-function MediaName({media}:{media:Media}){
- return <span className="af-candidate-name"><strong>{media.title}</strong><small>{media.year||'年份未知'} · {media.media_type==='movie'?'电影':'剧集'}</small></span>;
+
+function MediaName({media}: {media: Media}) {
+  return (
+    <span className="af-candidate-name">
+      <strong>{media.title}</strong>
+      <small>{media.year || '年份未知'} · {media.media_type === 'movie' ? '电影' : '剧集'}</small>
+    </span>
+  );
 }
-function Shortcuts({admin,panel,onChange}:{admin:boolean;panel?:Panel;onChange:(panel?:Panel)=>void}){
- return <nav className="af-shortcuts" aria-label="只读快捷入口">{(Object.keys(panels) as Panel[]).filter(x=>x!=='reviews'||admin).map(x=><button type="button" key={x} aria-pressed={panel===x} onClick={()=>onChange(panel===x?undefined:x)}>{panels[x]}</button>)}</nav>;
+
+function ComposerClapperIcon() {
+  return (
+    <svg
+      className="af-composer-svg"
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="3" width="16" height="14" rx="2" />
+      <path d="M2 9H18" />
+      <path d="M6 3L8 9" />
+      <path d="M12 3L14 9" />
+    </svg>
+  );
 }
-function RecordCards({panel,items,historical=false}:{panel:RecordPanel;items:PosterRecord[];historical?:boolean}){
- return <section className="af-record-panel"><h2>{panels[panel]}</h2>{panel==='latest'&&items.length>0&&<p>{historical?'仅显示查询时可访问的 Emby 记录，未核实能否播放。':'仅显示你可访问的 Emby 记录，未核实能否播放。'}</p>}<XiaoyingPosterRecords items={items}/></section>;
+
+function ComposerSendIcon() {
+  return (
+    <svg
+      className="af-composer-svg"
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 15V5" />
+      <path d="M5 10L10 5L15 10" />
+    </svg>
+  );
 }
-function ReadPanel({panel,admin,account,record}:{panel:Panel;admin:boolean;account:number;record:(panel:RecordPanel,items:PosterRecord[])=>void}){
- const subscriptions=useQuery({queryKey:['ai-find',account,admin,'subscriptions'],queryFn:()=>api<Subscription[]>('/subscriptions'),enabled:panel==='subscriptions'});
- const latest=useQuery({queryKey:['ai-find',account,admin,'latest'],queryFn:()=>api<{items:LatestMedia[]}>('/library/latest?view=xiaoying'),enabled:panel==='latest'});
- const tasks=useQuery({queryKey:['ai-find',account,admin,'tasks'],queryFn:()=>api<{items:Task[]}>('/ai-find/tasks'),enabled:panel==='tasks',refetchInterval:panel==='tasks'?5000:false});
- const reviews=useQuery({queryKey:['ai-find',account,admin,'reviews'],queryFn:()=>api<MediaRequest[]>('/requests'),enabled:panel==='reviews'&&admin});
- const query={subscriptions,latest,tasks,reviews}[panel];
- const posterPanel=panel==='subscriptions'||panel==='latest';
- const subData=subscriptions.data,latestData=latest.data;
- useEffect(()=>{
-  if(query.error)return;
-  if(panel==='subscriptions'&&subData)record(panel,subscriptionRecords(subData,admin));
-  if(panel==='latest'&&latestData)record(panel,latestRecords(latestData.items));
- },[panel,subData,latestData,admin,query.error,record]);
- const rows=panel==='reviews'?reviews.data?.filter(x=>x.status==='pending').map(x=><li key={x.id}>{x.media.title} · {x.user}{x.reason&&<small>{x.reason}</small>}</li>)
-  :tasks.data?.items.map((x,i)=><li key={x.at+'-'+i}>{x.state==='organized'?<><strong>《{x.title}》已经入库啦。</strong><small>小映还没核实 Emby 能否播放。</small></>:<><strong>{x.title}</strong> · {taskLabels[x.state]||'状态待核对'}</>}{x.job_id&&admin&&<> · <Link to={x.state==='organize_failed'?'/processing-records':'/jobs'}>查看任务详情</Link></>}</li>);
- if(!query.isPending&&!query.error&&posterPanel)return <RecordCards panel={panel} items={panel==='subscriptions'?subscriptionRecords(subData!,admin):latestRecords(latestData!.items)}/>;
- return <section className={posterPanel?'af-record-panel':'af-result'}><h2>{panels[panel]}</h2>{query.isPending?<p role="status">{panelWaiting[panel]}</p>:query.error?<p role="alert">小映暂时读不到这项记录。请稍后重新打开；如果一直这样，请核对访问权限。</p>:rows?.length?<ul className="af-panel-list">{rows}</ul>:<p>小映暂时没看到相关记录。</p>}</section>;
-}
-export default function AiFindPage({admin,account,classic,keyboardOpen,logout,loggingOut,logoutFailed}:{admin:boolean;account:number;classic:string;keyboardOpen:boolean;logout:()=>void;loggingOut:boolean;logoutFailed:boolean}){
- const [initial]=useState(()=>readXiaoyingPreferences(account).retention==='off'?undefined:readXiaoyingHistory(account,admin));
- const [text,setText]=useState(''),[turns,setTurns]=useState<Turn[]>(initial?.turns||[]),[panel,setPanel]=useState<Panel>();
- const expiry=useRef(initial?.expires||0);
- const [deadline,setDeadline]=useState(expiry.current);
- const [dismissed,setDismissed]=useState(false),[index,setIndex]=useState(0),[commandError,setCommandError]=useState('');
- const [running,setRunning]=useState(false);
- const input=useRef<HTMLInputElement>(null),composing=useRef(false),compositionEnded=useRef(-Infinity);
- const sequence=useRef(Math.max(0,...(initial?.turns.map(x=>x.id)||[]))),inFlight=useRef(false),following=useRef(true),scrollPosition=useRef(0),returnScroll=useRef<number|null>(null);
- const recordTurn=useRef<Pick<Turn,'id'|'user'>|undefined>(undefined);
- const header=useRef<HTMLElement>(null),tail=useRef<HTMLDivElement>(null),composer=useRef<HTMLDivElement>(null);
- const latest=turns.at(-1);
- const latestConversation=turns.filter(turn=>turn.reply.kind!=='records').at(-1);
- const busy=running;
- const current=!latestConversation?.restored&&latestConversation?.reply.kind==='result'?latestConversation.reply.result:undefined;
- const commandText=text.trimStart();
- const commands=shortcuts.filter(item=>admin||item.action!=='reviews');
- const matching=commands.filter(item=>item.name.includes(commandText.slice(1))||item.alias.includes(commandText.slice(1).toLowerCase()));
- const menuOpen=!dismissed&&/^\/\S*$/.test(commandText);
- const highlight=Math.min(index,Math.max(0,matching.length-1));
- function touch(){
-  expiry.current=readXiaoyingPreferences(account).retention==='off'?0:xiaoyingExpiry(account);
-  setDeadline(expiry.current);
- }
- function clear(){
-  clearXiaoyingHistory(account);recordTurn.current=undefined;
-  expiry.current=0;setDeadline(0);setTurns([]);setPanel(undefined);setText('');setCommandError('');
-  returnScroll.current=null;
- }
- useEffect(()=>{
-  if(!deadline)return;
-  const check=()=>{if(expiry.current===deadline&&Date.now()>=deadline)clear();};
-  const timer=window.setTimeout(check,Math.max(0,deadline-Date.now()));
-  window.addEventListener('focus',check);
-  return ()=>{window.clearTimeout(timer);window.removeEventListener('focus',check);};
- },[account,deadline]);
- useEffect(()=>{
-  if(!deadline||deadline<=Date.now())return;
-  writeXiaoyingHistory(account,admin,turns.map(turn=>turn.reply.kind==='receipt'?{...turn,reply:{...turn.reply,display:turn.reply.display??receiptMessage(turn.reply.ack)}}:turn),deadline);
- },[account,admin,deadline,turns]);
- function followReply(){
-  if(!following.current||!tail.current||!composer.current)return;
-  const rect=tail.current.getBoundingClientRect(),limit=composer.current.getBoundingClientRect().top-12;
-  const top=Math.max(window.visualViewport?.offsetTop??0,header.current?.getBoundingClientRect().bottom??0)+12;
-  if(rect.bottom>limit){
-   const delta=rect.height>limit-top?rect.top-top:rect.bottom-limit;
-   if(delta>1)window.scrollBy({top:delta,behavior:'instant'});
+
+function PanelIcon({panel}: {panel: Panel}) {
+  const color = panelMeta[panel].color;
+  switch (panel) {
+    case 'subscriptions':
+      return <Bookmark size={16} style={{color}} aria-hidden="true" />;
+    case 'latest':
+      return <Inbox size={16} style={{color}} aria-hidden="true" />;
+    case 'tasks':
+      return <CheckCircle2 size={16} style={{color}} aria-hidden="true" />;
+    case 'ranking':
+      return <Flame size={16} style={{color}} aria-hidden="true" />;
+    case 'reviews':
+      return <ClipboardCheck size={16} style={{color}} aria-hidden="true" />;
   }
-  scrollPosition.current=window.scrollY;
- }
- useLayoutEffect(()=>{
-  if(panel)return;
-  if(returnScroll.current!==null){
-   window.scrollTo({top:returnScroll.current,behavior:'instant'});
-   returnScroll.current=null;
-   scrollPosition.current=window.scrollY;
+}
+
+function Shortcuts({
+  admin,
+  panel,
+  onChange,
+}: {
+  admin: boolean;
+  panel?: Panel;
+  onChange: (panel?: Panel) => void;
+}) {
+  const visiblePanels = (Object.keys(panelMeta) as Panel[]).filter(x => x !== 'reviews' || admin);
+  return (
+    <nav className="af-shortcuts" aria-label="快捷功能">
+      {visiblePanels.map(x => (
+        <button
+          type="button"
+          key={x}
+          data-action={x}
+          className="af-pill liquid-glass glass-interactive"
+          aria-pressed={panel === x}
+          onClick={() => onChange(panel === x ? undefined : x)}
+        >
+          <PanelIcon panel={x} />
+          <span>{panelMeta[x].label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function RecordCards({
+  panel,
+  items,
+  historical = false,
+  onClose,
+}: {
+  panel: RecordPanel;
+  items: PosterRecord[];
+  historical?: boolean;
+  onClose?: () => void;
+}) {
+  const meta = panelMeta[panel];
+  return (
+    <section className="af-record-panel af-sheet liquid-glass-strong msg-enter">
+      <div className="af-sheet-head">
+        <div className="af-sheet-title">
+          <span className="af-sheet-dot" style={{background: meta.color}} aria-hidden="true" />
+          <h2>{meta.sheetTitle}</h2>
+        </div>
+        {onClose && (
+          <button type="button" className="af-sheet-close" onClick={onClose} aria-label="关闭面板">
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {panel === 'latest' && items.length > 0 && (
+        <p className="af-sheet-note">
+          {historical ? '仅显示查询时可访问的 Emby 记录，未核实能否播放。' : '仅显示你可访问的 Emby 记录，未核实能否播放。'}
+        </p>
+      )}
+      <XiaoyingPosterRecords items={items} />
+    </section>
+  );
+}
+
+function ReadPanel({
+  panel,
+  admin,
+  account,
+  record,
+  onClose,
+  onAskTitle,
+}: {
+  panel: Panel;
+  admin: boolean;
+  account: number;
+  record: (panel: RecordPanel, items: PosterRecord[]) => void;
+  onClose: () => void;
+  onAskTitle: (title: string) => void;
+}) {
+  const subscriptions = useQuery({
+    queryKey: ['ai-find', account, admin, 'subscriptions'],
+    queryFn: () => api<Subscription[]>('/subscriptions'),
+    enabled: panel === 'subscriptions',
+  });
+  const latest = useQuery({
+    queryKey: ['ai-find', account, admin, 'latest'],
+    queryFn: () => api<{items: LatestMedia[]}>('/library/latest?view=xiaoying'),
+    enabled: panel === 'latest',
+  });
+  const tasks = useQuery({
+    queryKey: ['ai-find', account, admin, 'tasks'],
+    queryFn: () => api<{items: Task[]}>('/ai-find/tasks'),
+    enabled: panel === 'tasks',
+    refetchInterval: panel === 'tasks' ? 5000 : false,
+  });
+  const ranking = useQuery({
+    queryKey: ['ai-find', account, 'ranking'],
+    queryFn: () => api<{items: RankingItem[]}>('/catalog/browse?source=tmdb&category=all&sort=popular&page=1'),
+    enabled: panel === 'ranking',
+    staleTime: 5 * 60 * 1000,
+  });
+  const reviews = useQuery({
+    queryKey: ['ai-find', account, admin, 'reviews'],
+    queryFn: () => api<MediaRequest[]>('/requests'),
+    enabled: panel === 'reviews' && admin,
+  });
+
+  const query = {subscriptions, latest, tasks, ranking, reviews}[panel];
+  const posterPanel = panel === 'subscriptions' || panel === 'latest';
+  const subData = subscriptions.data;
+  const latestData = latest.data;
+  const meta = panelMeta[panel];
+
+  useEffect(() => {
+    if (query.error) return;
+    if (panel === 'subscriptions' && subData) record(panel, subscriptionRecords(subData, admin));
+    if (panel === 'latest' && latestData) record(panel, latestRecords(latestData.items));
+  }, [panel, subData, latestData, admin, query.error, record]);
+
+  if (!query.isPending && !query.error && posterPanel) {
+    return (
+      <RecordCards
+        panel={panel}
+        items={panel === 'subscriptions' ? subscriptionRecords(subData!, admin) : latestRecords(latestData!.items)}
+        onClose={onClose}
+      />
+    );
   }
-  followReply();
- },[turns,panel,keyboardOpen]);
- useEffect(()=>{
-  if(panel||!latest)return;
-  const onScroll=()=>{
-   const y=window.scrollY;
-   if(y<scrollPosition.current-1)following.current=false;
-   else if(tail.current&&composer.current&&tail.current.getBoundingClientRect().bottom<=composer.current.getBoundingClientRect().top+20)following.current=true;
-   scrollPosition.current=y;
-  };
-  let frame=0;
-  const onResize=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(followReply);};
-  window.addEventListener('scroll',onScroll,{passive:true});
-  window.visualViewport?.addEventListener('resize',onResize);
-  return ()=>{
-   window.removeEventListener('scroll',onScroll);
-   window.visualViewport?.removeEventListener('resize',onResize);
-   cancelAnimationFrame(frame);
-  };
- },[!!latest,panel]);
- const record=useCallback((panel:RecordPanel,items:PosterRecord[])=>{
-  const entry=recordTurn.current;
-  if(!entry)return;
-  const turn:Turn={...entry,reply:{kind:'records',panel,items}};
-  setTurns(previous=>[...previous.filter(x=>x.id!==entry.id),turn].sort((a,b)=>a.id-b.id));
- },[]);
- function changePanel(next?:Panel,user?:string){
-  if(!panel&&next&&latest)returnScroll.current=window.scrollY;
-  recordTurn.current=next==='subscriptions'||next==='latest'?{id:++sequence.current,user}:undefined;
-  touch();
-  setPanel(next);
- }
- function append(message:string,user?:string,selected?:number){
-  inFlight.current=true;
-  setRunning(true);
-  touch();
-  following.current=true;
-  returnScroll.current=null;
-  recordTurn.current=undefined;
-  setPanel(undefined);
-  const id=++sequence.current;
-  setTurns(previous=>[...previous.map(turn=>turn.id===latestConversation?.id&&selected!==undefined?{...turn,selected}:turn),{id,user,reply:{kind:'waiting',message}}]);
-  return id;
- }
- function replace(id:number,reply:Reply,selection?:{id:number;index:number}){
-  setTurns(previous=>previous.map(turn=>turn.id===id?{...turn,reply}:turn.id===selection?.id?{...turn,selected:selection.index}:turn));
- }
- async function fetchSearch(value:string,position?:number){
-  if(inFlight.current)return;
-  const picked=position===undefined?undefined:current?.items?.[position-1];
-  if(position!==undefined&&(!picked||!current?.context))return;
-  const ordinal=position===undefined&&current?.context?ordinalText.exec(value)?.[1]:undefined;
-  const typedPick=ordinal?current?.items?.[(/^\d+$/.test(ordinal)?Number(ordinal):'一二三四五六七八九十'.indexOf(ordinal==='两'?'二':ordinal)+1)-1]:undefined;
-  const id=append(picked||ordinal?versionWaiting(picked??typedPick):'小映正在看你的消息…',picked?`《${picked.title}》${picked.year?`（${picked.year}）`:''}`:value,position);
-  if(!picked)setText('');
-  try{
-   const found=picked?await api<Result>('/ai-find/select','POST',{token:current?.context,position}):
-    await api<Result>('/ai-find/search','POST',{text:value,context:ordinal?current?.context:undefined});
-   const index=ordinal&&found.media?current?.items?.findIndex(item=>item.tmdb_id===found.media?.tmdb_id&&item.media_type===found.media?.media_type):-1;
-   replace(id,{kind:'result',result:found},latestConversation&&index!==undefined&&index>=0?{id:latestConversation.id,index:index+1}:undefined);
-  }catch(e){replace(id,{kind:'error',message:searchError(e)});}
-  finally{inFlight.current=false;setRunning(false);}
- }
- async function confirm(turnId:number,token:string,message:string){
-  if(inFlight.current||turnId!==latestConversation?.id||latestConversation.restored||latestConversation.reply.kind!=='result')return;
-  const id=append(message);
-  try{replace(id,{kind:'receipt',ack:await api<Ack>('/ai-find/confirm','POST',{token,confirmed:true})});}
-  catch{replace(id,{kind:'receipt',ack:{state:'needs_check',message:'小映还没收到回执。请先看任务进度，避免重复提交。'}});}
-  finally{inFlight.current=false;setRunning(false);}
- }
- function command(item:(typeof shortcuts)[number]){
-  setDismissed(true);setCommandError('');
-  if(item.action==='find'){setText('/找片 ');input.current?.focus();return;}
-  if(item.action==='clear')clear();
-  else{setText('');changePanel(item.action,text.trim());}
-  input.current?.focus();
- }
- function submit(e:FormEvent){
-  e.preventDefault();
-  if(composing.current||performance.now()-compositionEnded.current<50)return;
-  if(menuOpen){if(matching[highlight])command(matching[highlight]);return;}
-  const value=text.trim();
-  if(!value||busy)return;
-  if(value.startsWith('/')){
-   const find=/^\/找片\s+(.+)$/u.exec(value);
-   if(find){void fetchSearch('找片：'+find[1].trim());return;}
-   const exact=commands.find(item=>'/'+item.name===value);
-   if(exact){command(exact);return;}
-   setCommandError('小映不认识这条指令。输入 / 可以查看可用指令。');return;
+
+  const pendingReviews = panel === 'reviews' ? reviews.data?.filter(x => x.status === 'pending') || [] : [];
+  const taskItems = panel === 'tasks' ? tasks.data?.items || [] : [];
+  const rankingItems = panel === 'ranking' ? (ranking.data?.items || []).slice(0, 10) : [];
+
+  return (
+    <section className={(posterPanel ? 'af-record-panel' : 'af-result') + ' af-sheet liquid-glass-strong msg-enter'}>
+      <div className="af-sheet-head">
+        <div className="af-sheet-title">
+          <span className="af-sheet-dot" style={{background: meta.color}} aria-hidden="true" />
+          <h2>{meta.sheetTitle}</h2>
+        </div>
+        <button type="button" className="af-sheet-close" onClick={onClose} aria-label="关闭面板">
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+
+      {query.isPending ? (
+        <p className="af-waiting" role="status">
+          <LoaderCircle className="af-waiting-spinner" size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>{meta.waiting}</span>
+        </p>
+      ) : query.error ? (
+        <div className="af-sheet-error" role="alert">
+          <p>
+            {panel === 'ranking' && query.error instanceof Error && query.error.message
+              ? query.error.message
+              : '小映暂时读不到这项记录。请稍后重新打开；如果一直这样，请核对访问权限。'}
+          </p>
+          {panel === 'ranking' && admin && (
+            <Link className="af-inline-link" to="/settings/tmdb">
+              前往配置 TMDB →
+            </Link>
+          )}
+        </div>
+      ) : panel === 'tasks' ? (
+        taskItems.length ? (
+          <ul className="af-panel-list af-task-list">
+            {taskItems.map((x, i) => {
+              const progress = taskProgressMeta[x.state] || {pct: 50, color: '#007AFF', badge: '核对中'};
+              return (
+                <li key={x.at + '-' + i} className="af-task-item">
+                  <div className="af-task-row">
+                    <div className="af-task-copy">
+                      <strong>{x.state === 'organized' ? `《${x.title}》已经入库啦` : x.title}</strong>
+                      <small>
+                        {x.state === 'organized'
+                          ? '小映还没核实 Emby 能否播放。'
+                          : taskLabels[x.state] || '状态待核对'}
+                        {x.job_id && admin && (
+                          <>
+                            {' · '}
+                            <Link to={x.state === 'organize_failed' ? '/processing-records' : '/jobs'}>
+                              查看任务详情
+                            </Link>
+                          </>
+                        )}
+                      </small>
+                    </div>
+                    <span
+                      className="af-stage-badge"
+                      style={{background: progress.color + '1F', color: progress.color}}
+                    >
+                      {progress.badge}
+                    </span>
+                  </div>
+                  <div className="af-progress-track" aria-hidden="true">
+                    <div
+                      className="af-progress-fill"
+                      style={{width: progress.pct + '%', background: progress.color}}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="af-empty-copy">小映暂时没看到相关任务记录。</p>
+        )
+      ) : panel === 'ranking' ? (
+        rankingItems.length ? (
+          <ul className="af-panel-list af-ranking-list">
+            {rankingItems.map((item, idx) => (
+              <li key={item.media_type + ':' + item.tmdb_id} className="af-ranking-item">
+                <span className={'af-rank-num' + (idx < 3 ? ' is-top' : '')}>{idx + 1}</span>
+                <span className="af-ranking-poster">
+                  {item.poster ? (
+                    <img src={'https://image.tmdb.org/t/p/w185' + item.poster} alt="" loading="lazy" />
+                  ) : (
+                    <Compass size={18} aria-hidden="true" />
+                  )}
+                </span>
+                <div className="af-ranking-info">
+                  <Link className="af-ranking-title" to={`/media/${item.media_type}/${item.tmdb_id}`}>
+                    {item.title}
+                  </Link>
+                  <small>
+                    {item.year || '年份未知'} · {item.media_type === 'movie' ? '电影' : '剧集'}
+                    {typeof item.score === 'number' && item.score > 0 && (
+                      <span className="af-rank-score">
+                        <Star size={11} aria-hidden="true" /> {item.score.toFixed(1)}
+                      </span>
+                    )}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="af-rank-ask"
+                  onClick={() => onAskTitle(item.title)}
+                  title={`向小映找片：${item.title}`}
+                >
+                  <Search size={13} aria-hidden="true" />
+                  <span>找片</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="af-empty-copy">暂时没有获取到本周热门榜单。</p>
+        )
+      ) : pendingReviews.length ? (
+        <ul className="af-panel-list af-review-list">
+          {pendingReviews.map(x => (
+            <li key={x.id} className="af-review-item">
+              <div className="af-task-row">
+                <div className="af-task-copy">
+                  <strong>{x.media.title}</strong>
+                  <small>
+                    申请人：{x.user}
+                    {x.reason ? ` · ${x.reason}` : ''}
+                    {' · '}
+                    <Link to="/requests">前往审核</Link>
+                  </small>
+                </div>
+                <span
+                  className="af-stage-badge"
+                  style={{background: '#AF52DE1F', color: '#AF52DE'}}
+                >
+                  待审核
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="af-empty-copy">小映暂时没看到相关记录。</p>
+      )}
+    </section>
+  );
+}
+
+export default function AiFindPage({
+  admin,
+  account,
+  username,
+  classic,
+  keyboardOpen,
+  logout,
+  loggingOut,
+  logoutFailed,
+}: {
+  admin: boolean;
+  account: number;
+  username?: string;
+  classic: string;
+  keyboardOpen: boolean;
+  logout: () => void;
+  loggingOut: boolean;
+  logoutFailed: boolean;
+}) {
+  const {resolvedDark, setMode} = useColorMode();
+  const {toast, showToast} = useGlassToast();
+
+  const [initial] = useState(() =>
+    readXiaoyingPreferences(account).retention === 'off' ? undefined : readXiaoyingHistory(account, admin)
+  );
+  const [text, setText] = useState('');
+  const [turns, setTurns] = useState<Turn[]>(initial?.turns || []);
+  const [panel, setPanel] = useState<Panel>();
+  const [atHome, setAtHome] = useState(false);
+
+  const expiry = useRef(initial?.expires || 0);
+  const [deadline, setDeadline] = useState(expiry.current);
+  const [dismissed, setDismissed] = useState(false);
+  const [slashForced, setSlashForced] = useState(false);
+  const [composerFocused, setComposerFocused] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [commandError, setCommandError] = useState('');
+  const [running, setRunning] = useState(false);
+
+  const input = useRef<HTMLInputElement>(null);
+  const composing = useRef(false);
+  const compositionEnded = useRef(-Infinity);
+  const sequence = useRef(Math.max(0, ...(initial?.turns.map(x => x.id) || [])));
+  const inFlight = useRef(false);
+  const following = useRef(true);
+  const scrollPosition = useRef(0);
+  const returnScroll = useRef<number | null>(null);
+  const recordTurn = useRef<Pick<Turn, 'id' | 'user'> | undefined>(undefined);
+  const header = useRef<HTMLElement>(null);
+  const tail = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLDivElement>(null);
+  const settingsWrap = useRef<HTMLDivElement>(null);
+
+  const latest = turns.at(-1);
+  const latestConversation = turns.filter(turn => turn.reply.kind !== 'records').at(-1);
+  const busy = running;
+  const current =
+    !latestConversation?.restored && latestConversation?.reply.kind === 'result'
+      ? latestConversation.reply.result
+      : undefined;
+
+  const commandText = text.trimStart();
+  const commands = shortcuts.filter(item => admin || item.action !== 'reviews');
+  const querySlice = commandText.startsWith('/') ? commandText.slice(1) : '';
+  const matching = commands.filter(
+    item =>
+      item.name.includes(querySlice) ||
+      item.alias.includes(querySlice.toLowerCase()) ||
+      item.title.includes(querySlice)
+  );
+  const slashTypedOpen = !dismissed && /^\/\S*$/.test(commandText);
+  const menuOpen = slashTypedOpen || slashForced;
+  const highlight = Math.min(index, Math.max(0, matching.length - 1));
+
+  function touch() {
+    expiry.current = readXiaoyingPreferences(account).retention === 'off' ? 0 : xiaoyingExpiry(account);
+    setDeadline(expiry.current);
   }
-  void fetchSearch(value);
- }
- function navigateCommands(e:KeyboardEvent<HTMLInputElement>){
-  if(e.nativeEvent.isComposing||e.keyCode===229||composing.current)return;
-  if(e.key==='Escape'&&menuOpen){e.preventDefault();setDismissed(true);return;}
-  if(!menuOpen||!matching.length)return;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-   e.preventDefault();
-   const next=(highlight+(e.key==='ArrowDown'?1:-1)+matching.length)%matching.length;
-   setIndex(next);
-   document.getElementById('af-command-'+next)?.scrollIntoView({block:'nearest'});
+
+  function clear(announce = false) {
+    clearXiaoyingHistory(account);
+    recordTurn.current = undefined;
+    expiry.current = 0;
+    setDeadline(0);
+    setTurns([]);
+    setPanel(undefined);
+    setAtHome(false);
+    setText('');
+    setCommandError('');
+    setSlashForced(false);
+    returnScroll.current = null;
+    if (announce) showToast('已清空本地对话记录', 'info');
   }
- }
- const submitted=!!(latest||panel);
- return <main className={'af-shell'+(submitted?' af-active':'')+(keyboardOpen?' af-keyboard':'')}>
-  <header className="af-header" ref={header}><Link className="af-back" to={classic}><ArrowLeft size={17} aria-hidden="true"/>经典</Link><div className="af-brand"><Brand/><span>小映管家</span></div><details className="af-settings"><summary aria-label="小映设置" title="小映设置"><Settings size={19} aria-hidden="true"/></summary><div className="af-settings-body"><XiaoyingPreferences id={account} onChange={touch}/><button type="button" disabled={loggingOut} onClick={logout}><LogOut size={16} aria-hidden="true"/>{loggingOut?'正在退出…':'退出登录'}</button>{logoutFailed&&<small role="alert">退出还没完成，请稍后重试。</small>}</div></details></header>
-  <div className="af-main">
-   {!submitted&&<div className="af-intro"><h1>你好，我是小映</h1><p>今天想看什么？告诉我片名、年份，或想补的季集。输入 / 可以打开快捷指令。</p></div>}
-   {submitted&&<Shortcuts admin={admin} panel={panel} onChange={changePanel}/>}
-   {panel?<ReadPanel panel={panel} admin={admin} account={account} record={record}/>:turns.length>0&&<div className="af-thread" aria-label="小映对话">{turns.map(turn=>{
-    const {reply}=turn,active=turn.id===latest?.id,actionable=turn.id===latestConversation?.id&&!turn.restored,result=reply.kind==='result'?reply.result:undefined;
-    return <div className="af-turn" key={turn.id}>
-     {turn.user&&<p className="af-query">{turn.user}</p>}
-     <div className="af-reply" ref={active?tail:undefined}>
-     {reply.kind==='waiting'&&<p className="af-waiting" role="status"><LoaderCircle className="af-waiting-spinner" size={16} strokeWidth={1.75} aria-hidden="true"/><span>{reply.message}</span></p>}
-     {reply.kind==='error'&&<p className="af-error" role={active?'alert':undefined}>{reply.message}</p>}
-     {reply.kind==='records'&&<RecordCards panel={reply.panel} items={reply.items} historical/>}
-     {reply.kind==='receipt'&&<div className="af-result af-receipt">
-      <p role={active?'status':undefined}>{reply.display??receiptMessage(reply.ack)}</p>
-      <button type="button" className="af-inline" onClick={()=>changePanel('tasks')}><ListChecks size={16}/> 查看任务进度</button>
-     </div>}
-     {result&&<section className="af-result" aria-live={active?'polite':undefined}>
-    {result.media?<div className="af-identity"><Poster media={result.media}/><div><p className="af-kicker">影视详情</p><h1>{result.media.title}</h1><small>{result.media.year||'年份未知'} · {result.media.media_type==='movie'?'电影':'剧集'}</small><p className="af-note">{result.message}</p></div></div>:<p className="af-message">{result.message}</p>}
-    {result.playback&&<p><Link to={result.playback.path}>查看可见的媒体详情</Link>{result.playback.url&&<> · <a href={result.playback.url} rel="noreferrer" target="_blank">打开 Emby</a></>}</p>}
-    {!!result.missing?.length&&<p>待补集数：{result.missing.join('、')}</p>}
-    {!!result.items?.length&&<ol className="af-candidates">{result.items.map((media,i)=><li key={i}><button type="button" onClick={()=>void fetchSearch('',i+1)} disabled={!actionable||!result.context} data-selected={turn.selected===i+1||undefined}><span className="af-candidate-index">{i+1}</span><Poster media={media}/><MediaName media={media}/>{turn.selected===i+1?<span className="af-candidate-selected"><Check size={15} aria-hidden="true"/>已选</span>:actionable?<ChevronRight className="af-candidate-arrow" size={17} aria-hidden="true"/>:null}</button></li>)}</ol>}
-    {admin&&result.sources&&<ul className="af-sources" aria-label="来源核对状态">{Object.entries(result.sources).map(([name,state])=><li key={name}><span>{name}</span> · {sourceLabels[state]||'还没核实'}</li>)}</ul>}
-    {admin&&!!result.resources?.length&&<section className="af-available"><h2>资源清单 <span>{result.resources.length} 项</span></h2><ul className="af-resources">{result.resources.map((r,i)=><li key={i}>
-     <div className="af-resource-info"><h3>{r.title}</h3><ul className="af-specs" aria-label="资源规格"><li>{r.source}</li><li>{r.specs.join(' / ')||'规格未标注'}</li><li>{typeof r.size==='number'?(r.size/1024**3).toFixed(2)+' GiB':r.size||'大小未知'}</li></ul>
-     {r.target&&<small>待整理目录：{r.target}</small>}</div>
-     <div className="af-purchase">{r.action&&!turn.restored?<button className="af-primary" type="button" disabled={!actionable||busy} onClick={()=>void confirm(turn.id,r.action!,'小映正在提交转存任务…')}>确认转存（{r.points} 积分）</button>:<><strong>{r.points} 积分</strong>{!turn.restored&&<small>请先在经典设置中检查整理目录和转存授权。</small>}</>}</div>
-    </li>)}</ul></section>}
-    {turn.restored&&result.needsRecheck&&<p className="af-note">这是历史记录。如需继续选择或提交，请重新找片并核对后再确认。</p>}
-    {!turn.restored&&((admin&&result.subscribe)||(result.state==='request'&&result.action))&&<div className="af-result-actions">
-     {admin&&result.subscribe&&<button className="af-secondary" type="button" disabled={!actionable||busy} onClick={()=>void confirm(turn.id,result.subscribe!,'小映正在提交订阅…')}>确认按经典策略订阅整部</button>}
-     {result.state==='request'&&result.action&&<button className="af-primary" type="button" disabled={!actionable||busy} onClick={()=>void confirm(turn.id,result.action!,'小映正在把申请送审…')}>确认提交审核申请</button>}
-    </div>}
-   </section>}
-     </div>
-    </div>;
-   })}</div>}
-  </div>
-  <div className="af-compose" ref={composer}>
-   {commandError&&<p className="af-error" role="alert">{commandError}</p>}
-   {menuOpen&&<div className="af-command-menu" id="af-commands" role="listbox" aria-label="快捷指令">
-    {matching.length?matching.map((item,i)=><button type="button" role="option" id={'af-command-'+i} aria-selected={i===highlight} key={item.name} tabIndex={-1} onMouseDown={e=>e.preventDefault()} onClick={()=>command(item)}><strong>/{item.name}</strong><small>{item.hint}</small></button>):<div role="status">小映没找到这条指令。</div>}
-   </div>}
-   <form onSubmit={submit}><label className="af-visually-hidden" htmlFor="af-text">给小映发消息</label><Clapperboard className="af-composer-icon" size={19} aria-hidden="true"/><input ref={input} id="af-text" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded={menuOpen} aria-controls={menuOpen?'af-commands':undefined} aria-activedescendant={menuOpen&&matching.length?'af-command-'+highlight:undefined} autoComplete="off" enterKeyHint="send" maxLength={300} value={text} onKeyDown={navigateCommands} onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;compositionEnded.current=performance.now();}} onChange={e=>{setText(e.target.value);setDismissed(false);setIndex(0);setCommandError('');}} placeholder="给小映发消息，或输入 /"/><button className="af-primary" type="submit" aria-label="发送" aria-busy={busy} disabled={(!menuOpen&&busy)||!text.trim()}>{busy?<LoaderCircle className="af-waiting-spinner" size={18} aria-hidden="true"/>:<ArrowUp size={19} aria-hidden="true"/>}</button></form>
-  {!submitted&&<Shortcuts admin={admin} onChange={changePanel}/>}</div>
- </main>;
+
+  useEffect(() => {
+    if (!deadline) return;
+    const check = () => {
+      if (expiry.current === deadline && Date.now() >= deadline) clear();
+    };
+    const timer = window.setTimeout(check, Math.max(0, deadline - Date.now()));
+    window.addEventListener('focus', check);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [account, deadline]);
+
+  useEffect(() => {
+    if (!deadline || deadline <= Date.now()) return;
+    writeXiaoyingHistory(
+      account,
+      admin,
+      turns.map(turn =>
+        turn.reply.kind === 'receipt'
+          ? {...turn, reply: {...turn.reply, display: turn.reply.display ?? receiptMessage(turn.reply.ack)}}
+          : turn
+      ),
+      deadline
+    );
+  }, [account, admin, deadline, turns]);
+
+  // Close settings popover or slash menu on outside click / Escape
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (settingsOpen && settingsWrap.current && !settingsWrap.current.contains(target)) {
+        setSettingsOpen(false);
+      }
+      if (menuOpen && composer.current && !composer.current.contains(target)) {
+        setSlashForced(false);
+        setDismissed(true);
+      }
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (settingsOpen) setSettingsOpen(false);
+        if (slashForced) setSlashForced(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [settingsOpen, menuOpen, slashForced]);
+
+  function followReply() {
+    if (!following.current || !tail.current || !composer.current) return;
+    const rect = tail.current.getBoundingClientRect();
+    const limit = composer.current.getBoundingClientRect().top - 14;
+    const top = Math.max(window.visualViewport?.offsetTop ?? 0, header.current?.getBoundingClientRect().bottom ?? 0) + 12;
+    if (rect.bottom > limit) {
+      const delta = rect.height > limit - top ? rect.top - top : rect.bottom - limit;
+      if (delta > 1) window.scrollBy({top: delta, behavior: 'instant'});
+    }
+    scrollPosition.current = window.scrollY;
+  }
+
+  useLayoutEffect(() => {
+    if (panel || atHome) return;
+    if (returnScroll.current !== null) {
+      window.scrollTo({top: returnScroll.current, behavior: 'instant'});
+      returnScroll.current = null;
+      scrollPosition.current = window.scrollY;
+    }
+    followReply();
+  }, [turns, panel, atHome, keyboardOpen]);
+
+  useEffect(() => {
+    if (panel || atHome || !latest) return;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < scrollPosition.current - 1) following.current = false;
+      else if (
+        tail.current &&
+        composer.current &&
+        tail.current.getBoundingClientRect().bottom <= composer.current.getBoundingClientRect().top + 20
+      ) {
+        following.current = true;
+      }
+      scrollPosition.current = y;
+    };
+    let frame = 0;
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(followReply);
+    };
+    window.addEventListener('scroll', onScroll, {passive: true});
+    window.visualViewport?.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frame);
+    };
+  }, [!!latest, panel, atHome]);
+
+  const record = useCallback((recordPanel: RecordPanel, items: PosterRecord[]) => {
+    const entry = recordTurn.current;
+    if (!entry) return;
+    const turn: Turn = {...entry, reply: {kind: 'records', panel: recordPanel, items}};
+    setTurns(previous => [...previous.filter(x => x.id !== entry.id), turn].sort((a, b) => a.id - b.id));
+  }, []);
+
+  function changePanel(next?: Panel, user?: string) {
+    if (!panel && next && latest && !atHome) returnScroll.current = window.scrollY;
+    recordTurn.current = next === 'subscriptions' || next === 'latest' ? {id: ++sequence.current, user} : undefined;
+    if (next) setAtHome(false);
+    touch();
+    setPanel(next);
+  }
+
+  function append(message: string, user?: string, selected?: number) {
+    inFlight.current = true;
+    setRunning(true);
+    touch();
+    following.current = true;
+    returnScroll.current = null;
+    recordTurn.current = undefined;
+    setPanel(undefined);
+    setAtHome(false);
+    const id = ++sequence.current;
+    setTurns(previous => [
+      ...previous.map(turn => (turn.id === latestConversation?.id && selected !== undefined ? {...turn, selected} : turn)),
+      {id, user, reply: {kind: 'waiting', message}},
+    ]);
+    return id;
+  }
+
+  function replace(id: number, reply: Reply, selection?: {id: number; index: number}) {
+    setTurns(previous =>
+      previous.map(turn =>
+        turn.id === id ? {...turn, reply} : turn.id === selection?.id ? {...turn, selected: selection.index} : turn
+      )
+    );
+  }
+
+  async function fetchSearch(value: string, position?: number) {
+    if (inFlight.current) return;
+    const picked = position === undefined ? undefined : current?.items?.[position - 1];
+    if (position !== undefined && (!picked || !current?.context)) return;
+    const ordinal = position === undefined && current?.context ? ordinalText.exec(value)?.[1] : undefined;
+    const typedPick = ordinal
+      ? current?.items?.[
+          (/^\d+$/.test(ordinal) ? Number(ordinal) : '一二三四五六七八九十'.indexOf(ordinal === '两' ? '二' : ordinal) + 1) - 1
+        ]
+      : undefined;
+    const id = append(
+      picked || ordinal ? versionWaiting(picked ?? typedPick) : '小映正在看你的消息…',
+      picked ? `《${picked.title}》${picked.year ? `（${picked.year}）` : ''}` : value,
+      position
+    );
+    if (!picked) setText('');
+    try {
+      const found = picked
+        ? await api<Result>('/ai-find/select', 'POST', {token: current?.context, position})
+        : await api<Result>('/ai-find/search', 'POST', {text: value, context: ordinal ? current?.context : undefined});
+      const matchedIdx =
+        ordinal && found.media
+          ? current?.items?.findIndex(
+              item => item.tmdb_id === found.media?.tmdb_id && item.media_type === found.media?.media_type
+            )
+          : -1;
+      replace(
+        id,
+        {kind: 'result', result: found},
+        latestConversation && matchedIdx !== undefined && matchedIdx >= 0
+          ? {id: latestConversation.id, index: matchedIdx + 1}
+          : undefined
+      );
+    } catch (e) {
+      replace(id, {kind: 'error', message: searchError(e)});
+    } finally {
+      inFlight.current = false;
+      setRunning(false);
+    }
+  }
+
+  async function confirm(turnId: number, token: string, message: string) {
+    if (
+      inFlight.current ||
+      turnId !== latestConversation?.id ||
+      latestConversation.restored ||
+      latestConversation.reply.kind !== 'result'
+    ) {
+      return;
+    }
+    const id = append(message);
+    try {
+      replace(id, {kind: 'receipt', ack: await api<Ack>('/ai-find/confirm', 'POST', {token, confirmed: true})});
+    } catch {
+      replace(id, {kind: 'receipt', ack: {state: 'needs_check', message: '小映还没收到回执。请先看任务进度，避免重复提交。'}});
+    } finally {
+      inFlight.current = false;
+      setRunning(false);
+    }
+  }
+
+  function command(item: (typeof shortcuts)[number]) {
+    setDismissed(true);
+    setSlashForced(false);
+    setCommandError('');
+    if (item.action === 'find') {
+      setText('/找片 ');
+      input.current?.focus();
+      return;
+    }
+    if (item.action === 'clear') {
+      clear(true);
+    } else {
+      setText('');
+      changePanel(item.action, text.trim());
+    }
+    input.current?.focus();
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (composing.current || performance.now() - compositionEnded.current < 50) return;
+    if (menuOpen) {
+      if (matching[highlight]) command(matching[highlight]);
+      return;
+    }
+    const value = text.trim();
+    if (!value || busy) return;
+    if (value.startsWith('/')) {
+      const find = /^\/找片\s+(.+)$/u.exec(value);
+      if (find) {
+        void fetchSearch('找片：' + find[1].trim());
+        return;
+      }
+      const exact = commands.find(item => '/' + item.name === value);
+      if (exact) {
+        command(exact);
+        return;
+      }
+      setCommandError('小映不认识这条指令。输入 / 可以查看可用指令。');
+      return;
+    }
+    void fetchSearch(value);
+  }
+
+  function navigateCommands(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229 || composing.current) return;
+    if (e.key === 'Escape' && menuOpen) {
+      e.preventDefault();
+      setDismissed(true);
+      setSlashForced(false);
+      return;
+    }
+    if (!menuOpen || !matching.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = (highlight + (e.key === 'ArrowDown' ? 1 : -1) + matching.length) % matching.length;
+      setIndex(next);
+      document.getElementById('af-command-' + next)?.scrollIntoView({block: 'nearest'});
+    }
+  }
+
+  function handleToggleDark(nextDark: boolean) {
+    setMode(nextDark ? 'dark' : 'light');
+    showToast(nextDark ? '已切换至深色液态玻璃外观' : '已切换至浅色液态玻璃外观', 'success');
+  }
+
+  function handleBrandReset() {
+    setSettingsOpen(false);
+    setSlashForced(false);
+    setPanel(undefined);
+    if (turns.length > 0) setAtHome(true);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    showToast('已回到小映首页', 'info');
+  }
+
+  function handleToggleSlashMenu() {
+    if (menuOpen) {
+      setSlashForced(false);
+      setDismissed(true);
+    } else {
+      setDismissed(false);
+      setSlashForced(true);
+      setIndex(0);
+      input.current?.focus();
+    }
+  }
+
+  const submitted = Boolean(panel || (latest && !atHome));
+  const canSend = text.trim().length > 0 && !busy;
+
+  return (
+    <main
+      className={
+        'af-shell af-shell--ios26' +
+        (submitted ? ' af-active' : '') +
+        (keyboardOpen ? ' af-keyboard' : '')
+      }
+    >
+      <AmbientStage />
+
+      <header className="af-header" ref={header}>
+        <Link
+          className="af-back liquid-glass glass-interactive"
+          to={classic}
+          title="返回经典模式"
+        >
+          <ChevronLeft size={16} strokeWidth={2.2} aria-hidden="true" />
+          <span>经典</span>
+        </Link>
+
+        <button
+          type="button"
+          className="af-brand-pill liquid-glass glass-interactive"
+          onClick={handleBrandReset}
+          title="回到小映首页"
+        >
+          <BrandLensMark size="sm" />
+          <span className="af-brand-name">映序</span>
+          <span className="af-brand-sep" aria-hidden="true" />
+          <span className="af-brand-sub">小映管家</span>
+        </button>
+
+        <div className="af-header-actions" ref={settingsWrap}>
+          <button
+            type="button"
+            className="af-icon-pill liquid-glass glass-interactive"
+            onClick={() => handleToggleDark(!resolvedDark)}
+            title={resolvedDark ? '切换浅色外观' : '切换深色外观'}
+            aria-label="切换浅色或深色外观"
+          >
+            {resolvedDark ? <Sun size={18} strokeWidth={1.9} aria-hidden="true" /> : <Moon size={17} strokeWidth={1.9} aria-hidden="true" />}
+          </button>
+
+          <button
+            type="button"
+            className="af-settings-trigger af-icon-pill liquid-glass glass-interactive"
+            aria-label="小映设置"
+            title="偏好设置"
+            aria-expanded={settingsOpen}
+            aria-controls="af-settings-popover"
+            onClick={() => setSettingsOpen(v => !v)}
+          >
+            <Settings size={18} strokeWidth={1.85} aria-hidden="true" />
+          </button>
+
+          <div
+            id="af-settings-popover"
+            role="dialog"
+            aria-label="小映偏好设置"
+            className={'af-settings-popover glass-pop liquid-glass-strong' + (settingsOpen ? ' is-open' : '')}
+          >
+            <AccountPreferencesPanel
+              account={account}
+              username={username}
+              admin={admin}
+              title="小映偏好设置"
+              idPrefix="af"
+              loggingOut={loggingOut}
+              logoutFailed={logoutFailed}
+              onLogout={logout}
+              onPreferencesChange={touch}
+              onToggleDark={handleToggleDark}
+            />
+          </div>
+        </div>
+      </header>
+
+      <div className="af-main">
+        {!submitted && (
+          <section className="af-intro">
+            <div className="af-hero-emblem-wrap">
+              <div className="af-hero-emblem liquid-glass">
+                <BrandLensMark size="lg" />
+              </div>
+            </div>
+            <h1 className="hero-title">你好，我是小映</h1>
+            <p>
+              今天想看什么？告诉我片名、年份，或想补的季集。输入
+              <kbd className="af-kbd">/</kbd>
+              可以打开快捷指令。
+            </p>
+          </section>
+        )}
+
+        {submitted && <Shortcuts admin={admin} panel={panel} onChange={changePanel} />}
+
+        {panel ? (
+          <ReadPanel
+            panel={panel}
+            admin={admin}
+            account={account}
+            record={record}
+            onClose={() => changePanel(undefined)}
+            onAskTitle={title => void fetchSearch(title)}
+          />
+        ) : (
+          !atHome &&
+          turns.length > 0 && (
+            <div className="af-thread" aria-label="小映对话">
+              {turns.map(turn => {
+                const {reply} = turn;
+                const active = turn.id === latest?.id;
+                const actionable = turn.id === latestConversation?.id && !turn.restored;
+                const result = reply.kind === 'result' ? reply.result : undefined;
+                return (
+                  <div className="af-turn msg-enter" key={turn.id}>
+                    {turn.user && <p className="af-query">{turn.user}</p>}
+                    <div className="af-reply" ref={active ? tail : undefined}>
+                      {reply.kind === 'waiting' && (
+                        <div className="af-bubble liquid-glass-strong">
+                          <div className="af-bubble-sender">小映管家</div>
+                          <p className="af-waiting" role="status">
+                            <LoaderCircle className="af-waiting-spinner" size={16} strokeWidth={1.75} aria-hidden="true" />
+                            <span>{reply.message}</span>
+                          </p>
+                        </div>
+                      )}
+
+                      {reply.kind === 'error' && (
+                        <p className="af-error" role={active ? 'alert' : undefined}>
+                          {reply.message}
+                        </p>
+                      )}
+
+                      {reply.kind === 'records' && (
+                        <RecordCards panel={reply.panel} items={reply.items} historical />
+                      )}
+
+                      {reply.kind === 'receipt' && (
+                        <div className="af-result af-receipt liquid-glass-strong">
+                          <div className="af-bubble-sender">小映管家</div>
+                          <p role={active ? 'status' : undefined}>{reply.display ?? receiptMessage(reply.ack)}</p>
+                          <button type="button" className="af-inline af-secondary" onClick={() => changePanel('tasks')}>
+                            <ListChecks size={16} aria-hidden="true" /> 查看任务进度
+                          </button>
+                        </div>
+                      )}
+
+                      {result && (
+                        <section
+                          className="af-result liquid-glass-strong"
+                          aria-live={active ? 'polite' : undefined}
+                        >
+                          {!result.media && <div className="af-bubble-sender">小映管家</div>}
+                          {result.media ? (
+                            <div className="af-identity">
+                              <Poster media={result.media} />
+                              <div>
+                                <p className="af-kicker">影视详情</p>
+                                <h1>{result.media.title}</h1>
+                                <small>
+                                  {result.media.year || '年份未知'} · {result.media.media_type === 'movie' ? '电影' : '剧集'}
+                                </small>
+                                <p className="af-note">{result.message}</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="af-message">{result.message}</p>
+                          )}
+
+                          {result.playback && (
+                            <p className="af-playback-links">
+                              <Link to={result.playback.path}>查看可见的媒体详情</Link>
+                              {result.playback.url && (
+                                <>
+                                  {' · '}
+                                  <a href={result.playback.url} rel="noreferrer" target="_blank">
+                                    打开 Emby
+                                  </a>
+                                </>
+                              )}
+                            </p>
+                          )}
+
+                          {!!result.missing?.length && <p className="af-missing">待补集数：{result.missing.join('、')}</p>}
+
+                          {!!result.items?.length && (
+                            <ol className="af-candidates">
+                              {result.items.map((media, i) => (
+                                <li key={i}>
+                                  <button
+                                    type="button"
+                                    onClick={() => void fetchSearch('', i + 1)}
+                                    disabled={!actionable || !result.context}
+                                    data-selected={turn.selected === i + 1 || undefined}
+                                  >
+                                    <span className="af-candidate-index">{i + 1}</span>
+                                    <Poster media={media} />
+                                    <MediaName media={media} />
+                                    {turn.selected === i + 1 ? (
+                                      <span className="af-candidate-selected">
+                                        <Check size={15} aria-hidden="true" />
+                                        已选
+                                      </span>
+                                    ) : actionable ? (
+                                      <ChevronRight className="af-candidate-arrow" size={17} aria-hidden="true" />
+                                    ) : null}
+                                  </button>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+
+                          {admin && result.sources && (
+                            <ul className="af-sources" aria-label="来源核对状态">
+                              {Object.entries(result.sources).map(([name, state]) => (
+                                <li key={name}>
+                                  <span>{name}</span> · {sourceLabels[state] || '还没核实'}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+
+                          {admin && !!result.resources?.length && (
+                            <section className="af-available">
+                              <h2>
+                                资源清单 <span>{result.resources.length} 项</span>
+                              </h2>
+                              <ul className="af-resources">
+                                {result.resources.map((r, i) => (
+                                  <li key={i}>
+                                    <div className="af-resource-info">
+                                      <h3>{r.title}</h3>
+                                      <ul className="af-specs" aria-label="资源规格">
+                                        <li>{r.source}</li>
+                                        <li>{r.specs.join(' / ') || '规格未标注'}</li>
+                                        <li>
+                                          {typeof r.size === 'number'
+                                            ? (r.size / 1024 ** 3).toFixed(2) + ' GiB'
+                                            : r.size || '大小未知'}
+                                        </li>
+                                      </ul>
+                                      {r.target && <small>待整理目录：{r.target}</small>}
+                                    </div>
+                                    <div className="af-purchase">
+                                      {r.action && !turn.restored ? (
+                                        <button
+                                          className="af-primary"
+                                          type="button"
+                                          disabled={!actionable || busy}
+                                          onClick={() => void confirm(turn.id, r.action!, '小映正在提交转存任务…')}
+                                        >
+                                          确认转存（{r.points} 积分）
+                                        </button>
+                                      ) : (
+                                        <>
+                                          <strong>{r.points} 积分</strong>
+                                          {!turn.restored && <small>请先在经典设置中检查整理目录和转存授权。</small>}
+                                        </>
+                                      )}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
+                            </section>
+                          )}
+
+                          {turn.restored && result.needsRecheck && (
+                            <p className="af-note">这是历史记录。如需继续选择或提交，请重新找片并核对后再确认。</p>
+                          )}
+
+                          {!turn.restored &&
+                            ((admin && result.subscribe) || (result.state === 'request' && result.action)) && (
+                              <div className="af-result-actions">
+                                {admin && result.subscribe && (
+                                  <button
+                                    className="af-secondary"
+                                    type="button"
+                                    disabled={!actionable || busy}
+                                    onClick={() => void confirm(turn.id, result.subscribe!, '小映正在提交订阅…')}
+                                  >
+                                    确认按经典策略订阅整部
+                                  </button>
+                                )}
+                                {result.state === 'request' && result.action && (
+                                  <button
+                                    className="af-primary"
+                                    type="button"
+                                    disabled={!actionable || busy}
+                                    onClick={() => void confirm(turn.id, result.action!, '小映正在把申请送审…')}
+                                  >
+                                    确认提交审核申请
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                        </section>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+      </div>
+
+      <div className="af-compose" ref={composer}>
+        {commandError && (
+          <p className="af-error af-command-error" role="alert">
+            {commandError}
+          </p>
+        )}
+
+        <div className="af-compose-inner">
+          {menuOpen && (
+            <div
+              className="af-command-menu liquid-glass-strong msg-enter"
+              id="af-commands"
+              role="listbox"
+              aria-label="快捷指令"
+            >
+              <div className="af-command-header">
+                <span>快捷指令</span>
+                <span>点击或回车选择</span>
+              </div>
+              {matching.length ? (
+                <div className="af-command-grid">
+                  {matching.map((item, i) => (
+                    <button
+                      type="button"
+                      role="option"
+                      id={'af-command-' + i}
+                      aria-selected={i === highlight}
+                      key={item.name}
+                      tabIndex={-1}
+                      onMouseDown={e => e.preventDefault()}
+                      onClick={() => command(item)}
+                    >
+                      <span className="af-cmd-dot" style={{background: item.color}} aria-hidden="true" />
+                      <span className="af-cmd-copy">
+                        <strong>
+                          {item.title} <span className="af-cmd-slash">/{item.name}</span>
+                        </strong>
+                        <small>{item.hint}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="af-command-empty" role="status">
+                  小映没找到这条指令。
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={'composer-shell' + (composerFocused ? ' is-focused' : '')}>
+            <form
+              className="af-composer-form liquid-glass-strong"
+              onSubmit={submit}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={e => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setComposerFocused(false);
+              }}
+            >
+              <label className="af-visually-hidden" htmlFor="af-text">
+                给小映发消息
+              </label>
+
+              <button
+                type="button"
+                className="af-slash-trigger"
+                title="打开快捷指令 (/)"
+                aria-label="打开快捷指令"
+                aria-expanded={menuOpen}
+                aria-controls="af-commands"
+                onMouseDown={e => e.preventDefault()}
+                onClick={handleToggleSlashMenu}
+              >
+                <ComposerClapperIcon />
+              </button>
+
+              <input
+                ref={input}
+                id="af-text"
+                role="combobox"
+                aria-haspopup="listbox"
+                aria-autocomplete="list"
+                aria-expanded={menuOpen}
+                aria-controls={menuOpen ? 'af-commands' : undefined}
+                aria-activedescendant={menuOpen && matching.length ? 'af-command-' + highlight : undefined}
+                autoComplete="off"
+                enterKeyHint="send"
+                maxLength={300}
+                value={text}
+                onKeyDown={navigateCommands}
+                onCompositionStart={() => {
+                  composing.current = true;
+                }}
+                onCompositionEnd={() => {
+                  composing.current = false;
+                  compositionEnded.current = performance.now();
+                }}
+                onChange={e => {
+                  const val = e.target.value;
+                  setText(val);
+                  setDismissed(false);
+                  if (!val.startsWith('/')) setSlashForced(false);
+                  setIndex(0);
+                  setCommandError('');
+                }}
+                placeholder="给小映发消息，或输入 /"
+              />
+
+              <button
+                className={'af-send-btn send-btn' + (canSend ? ' is-ready' : '')}
+                type="submit"
+                aria-label="发送"
+                aria-busy={busy}
+                disabled={(!menuOpen && busy) || !text.trim()}
+              >
+                {busy ? (
+                  <LoaderCircle className="af-waiting-spinner" size={18} aria-hidden="true" />
+                ) : (
+                  <ComposerSendIcon />
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {!submitted && (
+          <>
+            <Shortcuts admin={admin} onChange={changePanel} />
+            {atHome && turns.length > 0 && (
+              <div className="af-resume-wrap">
+                <button
+                  type="button"
+                  className="af-resume-pill liquid-glass glass-interactive"
+                  onClick={() => setAtHome(false)}
+                >
+                  <MessageSquare size={14} aria-hidden="true" />
+                  <span>继续刚才的对话（{turns.length} 条）</span>
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <GlassToast text={toast.text} open={toast.open} tone={toast.tone} />
+    </main>
+  );
 }

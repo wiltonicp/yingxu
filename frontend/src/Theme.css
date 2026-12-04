@@ -109,3 +109,11 @@
   radial-gradient(ellipse at 4% 5%,light-dark(#e6eff9,#162535),transparent 44%),
   radial-gradient(ellipse at 96% 3%,light-dark(#f0eef7,#1d1731),transparent 40%);
 }
+
+/* Multi-theme UI style chooser & classic toast fallback */
+.theme-chooser-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mobile-menu .theme-chooser-group{margin-bottom:16px}
+.mobile-menu .theme-chooser-group .theme-chooser{margin-bottom:0}
+.header-theme-title--spaced{margin-top:12px}
+.header-theme-options--two{grid-template-columns:repeat(2,minmax(96px,1fr))}
+.ios-toast--classic{background:light-dark(#fff,#192432);border:1px solid var(--line);box-shadow:0 12px 32px #0b172533;color:var(--ink)}

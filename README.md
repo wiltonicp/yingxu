@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.0-2563eb?style=flat-square" alt="版本 1.5.0" />
+  <img src="https://img.shields.io/badge/version-1.5.1-2563eb?style=flat-square" alt="版本 1.5.1" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.5.0-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.5.0" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.5.1-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.5.1" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.5.0**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.5.1**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.5.0 目标 |
+| 项目 | v1.5.1 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.5.0`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.5.0`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.5.1`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.5.1`。
 
 部署前请确认：
 
@@ -298,6 +298,12 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.5.1 液态玻璃视觉升级与长效会话
+
+- 全站升级为默认唯一的 iOS 26 液态玻璃主题，支持浅色与深色外观切换，统一页面层次、圆角与毛玻璃视觉体验。
+- 完成小映管家对话工作台与经典工作台全站模块的视觉改版，统一右上角账号与偏好设置浮层，并保留原版映序 Logo。
+- 登录后会话授权有效期延长至 30 天，减少日常重复登录频率。
 
 ## v1.5.0 小映管家
 

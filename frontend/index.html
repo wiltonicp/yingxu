@@ -9,8 +9,14 @@
     (() => {
       if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) document.documentElement.dataset.standalone = 'true';
       let theme = 'light';
-      try { theme = localStorage.getItem('yingxu-theme') || 'light'; } catch {}
-      document.documentElement.dataset.theme = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      try {
+        theme = localStorage.getItem('yingxu-theme') || 'light';
+        localStorage.removeItem('yingxu-ui-theme');
+      } catch {}
+      const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.uiTheme = 'ios26';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#090B11' : '#EEF2F7');
     })();
   </script>
   <meta name="format-detection" content="telephone=no">

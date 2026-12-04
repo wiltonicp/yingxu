@@ -1,0 +1,1985 @@
+/* ============================================================================
+ * Yingxu Full-Site iOS 26 Liquid Glass Workspace & Modules Stylesheet
+ * Strictly scoped to :root[data-ui-theme="ios26"] so classic mode stays
+ * 100% untouched and zero-regression.
+ * ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+ * 1. Global Canvas, Scrollbars & Shell Stacking
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"],
+:root[data-ui-theme="ios26"]:has(.app-shell--mobile) {
+  background-color: var(--bg-canvas);
+  --app-chrome-background: var(--bg-canvas);
+  --scroll-thumb: rgba(15, 23, 42, 0.20);
+  --scroll-thumb-hover: rgba(15, 23, 42, 0.34);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"],
+:root[data-ui-theme="ios26"][data-theme="dark"]:has(.app-shell--mobile) {
+  --scroll-thumb: rgba(255, 255, 255, 0.20);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.36);
+}
+
+:root[data-ui-theme="ios26"] body,
+:root[data-ui-theme="ios26"]:has(.app-shell--mobile) body {
+  background-color: var(--bg-canvas);
+  background-image: none;
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .app-shell {
+  position: relative;
+}
+
+:root[data-ui-theme="ios26"] .workspace {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-ui-theme="ios26"] .sidebar {
+  z-index: 10;
+}
+
+:root[data-ui-theme="ios26"] .workspace > .workspace-header {
+  z-index: 20;
+}
+
+:root[data-ui-theme="ios26"] .auth-shell {
+  position: relative;
+}
+
+:root[data-ui-theme="ios26"] .auth-shell .gate {
+  position: relative;
+  z-index: 1;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(36px) saturate(200%);
+  -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  border-radius: 30px;
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. Global Chrome: Sidebar, Floating Header, Popovers & Mobile Navigation
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .sidebar {
+  border-radius: 30px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(30px) saturate(195%);
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .sidebar .brand {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .sidebar .brand .brand-mark {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(10, 15, 31, 0.24), 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+}
+
+:root[data-ui-theme="ios26"] .sidebar h2.side-nav-label {
+  color: var(--ink-tertiary);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-ui-theme="ios26"] .sidebar a.side-nav-link {
+  border-radius: 16px;
+  color: var(--ink-secondary);
+  transition: background-color 0.22s var(--spring), color 0.2s ease,
+    box-shadow 0.25s ease, transform 0.22s var(--spring), border-color 0.22s ease;
+}
+
+:root[data-ui-theme="ios26"] .sidebar a.side-nav-link:hover:not(.active) {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .sidebar a.side-nav-link.active {
+  background: var(--glass-surface-elevated);
+  color: var(--ios-blue);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-specular), 0 4px 14px -4px rgba(0, 122, 255, 0.16);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .sidebar a.side-nav-link.active {
+  background: rgba(10, 132, 255, 0.22);
+  color: #FFFFFF;
+  border-color: rgba(10, 132, 255, 0.36);
+  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.24),
+    0 6px 18px -6px rgba(10, 132, 255, 0.42);
+}
+
+:root[data-ui-theme="ios26"] .side-nav-count {
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  border: 1px solid var(--glass-info-border);
+  border-radius: 999px;
+}
+
+/* Desktop Floating Header */
+:root[data-ui-theme="ios26"] .workspace > .workspace-header {
+  border-radius: 999px;
+  padding: 8px 14px 8px 22px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(30px) saturate(195%);
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .header-location strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"] .header-location-group {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .af-classic-entry {
+  border-radius: 999px;
+  padding: 0 13px;
+  min-height: 38px;
+  background: var(--glass-info-bg);
+  border: 1px solid var(--glass-info-border);
+  color: var(--glass-info-ink);
+  transition: background-color 0.22s var(--spring), transform 0.22s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .af-classic-entry:hover {
+  background: rgba(0, 122, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .af-classic-entry:hover {
+  background: rgba(10, 132, 255, 0.28);
+}
+
+:root[data-ui-theme="ios26"] .header-theme-icon {
+  border-radius: 999px;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  color: var(--ink-primary);
+  transition: background-color 0.2s ease, transform 0.22s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .header-account-trigger {
+  border-radius: 999px;
+  padding: 4px 10px 4px 5px;
+  min-height: 38px;
+  color: var(--ink-primary);
+  transition: background-color 0.2s ease, transform 0.22s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .header-theme-icon:hover,
+:root[data-ui-theme="ios26"] .header-account-trigger:hover {
+  background: var(--glass-item-hover);
+}
+
+:root[data-ui-theme="ios26"] .sidebar-avatar {
+  background: linear-gradient(145deg, rgba(0, 122, 255, 0.18), rgba(88, 86, 214, 0.22));
+  border: 1px solid var(--glass-border);
+  color: var(--ios-blue);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .sidebar-avatar {
+  background: linear-gradient(145deg, rgba(10, 132, 255, 0.34), rgba(191, 90, 242, 0.28));
+  color: #FFFFFF;
+}
+
+/* Header Popovers */
+:root[data-ui-theme="ios26"] .header-theme-menu,
+:root[data-ui-theme="ios26"] .header-account-menu {
+  background: var(--glass-bg-popover);
+  backdrop-filter: blur(40px) saturate(210%);
+  -webkit-backdrop-filter: blur(40px) saturate(210%);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .header-theme-title {
+  color: var(--ink-tertiary);
+  font-size: 12px;
+}
+
+:root[data-ui-theme="ios26"] .header-theme-options {
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  padding: 4px;
+}
+
+:root[data-ui-theme="ios26"] .header-theme-options button {
+  border-radius: 12px;
+  color: var(--ink-secondary);
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root[data-ui-theme="ios26"] .header-theme-options button:hover {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .header-theme-options button[aria-pressed="true"] {
+  background: var(--glass-surface-elevated);
+  color: var(--ios-blue);
+  box-shadow: var(--glass-specular), 0 3px 10px -2px rgba(0, 122, 255, 0.18);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .header-theme-options button[aria-pressed="true"] {
+  background: rgba(10, 132, 255, 0.26);
+  color: #FFFFFF;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu {
+  width: min(304px, calc(100dvw - 24px));
+  max-height: max(180px, calc(var(--app-visual-height, 100dvh) - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 10px 0 0;
+  padding: 16px;
+  backdrop-filter: blur(42px) saturate(210%);
+  -webkit-backdrop-filter: blur(42px) saturate(210%);
+}
+
+/* Keep shared iOS 26 preferences controls isolated from classic popover/dialog button overrides */
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch,
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch {
+  width: 44px;
+  min-width: 44px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.28);
+  box-shadow: none;
+  justify-content: center;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch:hover:not(:disabled),
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch:hover:not(:disabled) {
+  background: rgba(120, 120, 128, 0.36);
+  border: 0;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch.on,
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch[aria-checked="true"],
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch.on,
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch[aria-checked="true"] {
+  background: #34C759;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch.on:hover:not(:disabled),
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch[aria-checked="true"]:hover:not(:disabled),
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch.on:hover:not(:disabled),
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch[aria-checked="true"]:hover:not(:disabled) {
+  background: #2FB952;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu button.ios-switch:active:not(:disabled),
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.ios-switch:active:not(:disabled) {
+  transform: none;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu button.af-logout-btn,
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.af-logout-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--glass-danger-bg);
+  color: var(--glass-danger-ink);
+  border: 1px solid var(--glass-danger-border);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .header-account-menu button.af-logout-btn:hover:not(:disabled),
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel button.af-logout-btn:hover:not(:disabled) {
+  background: rgba(255, 59, 48, 0.18);
+  border-color: var(--glass-danger-border);
+  color: var(--glass-danger-ink);
+}
+
+:root[data-ui-theme="ios26"] .mobile-menu-preferences {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+}
+
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel .af-preferences--ios26 select {
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+  border-radius: 12px;
+  min-height: 38px;
+  padding: 6px 10px;
+}
+
+:root[data-ui-theme="ios26"] dialog .ios-pref-panel .af-preferences--ios26 select:focus {
+  outline: none;
+  border-color: var(--ios-blue);
+  background: var(--glass-subsurface);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+}
+
+/* Update Notification Banner */
+:root[data-ui-theme="ios26"] .update-banner {
+  margin: 14px 28px 0;
+  border-radius: 18px;
+  background: var(--glass-info-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-info-border);
+  color: var(--glass-info-ink);
+}
+
+/* Mobile Bottom Nav Dock & More Sheet */
+:root[data-ui-theme="ios26"] .app-shell--mobile .mobile-nav {
+  border-radius: 30px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(34px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .app-shell--mobile .mobile-nav a,
+:root[data-ui-theme="ios26"] .app-shell--mobile .mobile-nav .more-button {
+  color: var(--ink-secondary);
+  border-radius: 24px;
+  transition: background-color 0.22s var(--spring), color 0.2s ease, transform 0.2s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .app-shell--mobile .mobile-nav a.active {
+  background: var(--glass-surface-elevated);
+  color: var(--ios-blue);
+  box-shadow: var(--glass-specular), 0 4px 12px -4px rgba(0, 122, 255, 0.20);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .app-shell--mobile .mobile-nav a.active {
+  background: rgba(10, 132, 255, 0.24);
+  color: #FFFFFF;
+}
+
+:root[data-ui-theme="ios26"] .mobile-menu-grid a {
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  border-radius: 18px;
+  color: var(--ink-primary);
+  font-weight: 500;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .mobile-menu-grid a:hover {
+  background: var(--glass-item-hover);
+}
+
+:root[data-ui-theme="ios26"] .mobile-menu-grid a.active {
+  background: var(--glass-info-bg);
+  border-color: var(--glass-info-border);
+  color: var(--glass-info-ink);
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. Authentication & Initial Setup Pages (Desktop & Mobile)
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .auth-entry {
+  font-family: var(--font-ios);
+}
+
+:root[data-ui-theme="ios26"] .auth-entry .auth-access {
+  padding: 34px 34px 24px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(36px) saturate(210%);
+  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    0 24px 64px -14px rgba(10, 22, 42, 0.34),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .auth-entry .auth-access {
+  background: rgba(22, 26, 40, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.24),
+    0 28px 72px -14px rgba(0, 0, 0, 0.68),
+    0 0 0 0.5px rgba(0, 0, 0, 0.45);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .desktop-auth-identity .brand {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .desktop-auth-identity .brand-mark {
+  border-radius: 12px;
+  box-shadow: 0 8px 20px -6px rgba(14, 19, 34, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+}
+
+:root[data-ui-theme="ios26"] .desktop-auth-identity p,
+:root[data-ui-theme="ios26"] .auth-access .auth-input-label,
+:root[data-ui-theme="ios26"] .auth-access .auth-input-label small,
+:root[data-ui-theme="ios26"] .auth-access .auth-private-note,
+:root[data-ui-theme="ios26"] .auth-access-bottom .app-version {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .auth-access h1 {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-input-wrap {
+  border-radius: 16px;
+  background: var(--glass-input-bg);
+  border: 1px solid var(--divider);
+  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.25s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-input-wrap > svg,
+:root[data-ui-theme="ios26"] .auth-access .auth-password-toggle {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-input-wrap input {
+  color: var(--ink-primary);
+  caret-color: var(--ios-blue);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-input-wrap input::placeholder {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-input-wrap:focus-within {
+  background: var(--glass-input-focus-bg);
+  border-color: var(--ios-blue);
+  outline: none;
+  box-shadow: 0 0 0 3.5px var(--focus-ring);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-password-toggle {
+  border-radius: 10px;
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-password-toggle:hover {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-submit {
+  border-radius: 16px;
+  min-height: 48px;
+  background: linear-gradient(180deg, #2894FF 0%, var(--ios-blue) 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 8px 22px -6px rgba(0, 122, 255, 0.52),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.42);
+  transition: transform 0.24s var(--spring), background 0.22s ease, box-shadow 0.24s ease;
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-submit:not(:disabled):hover {
+  background: linear-gradient(180deg, #3BA0FF 0%, var(--ios-blue-hover) 100%);
+  transform: translateY(-1px);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-submit:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-access-error {
+  border-radius: 14px;
+  background: var(--glass-danger-bg);
+  border-color: var(--glass-danger-border);
+  color: var(--glass-danger-ink);
+}
+
+:root[data-ui-theme="ios26"] .auth-access .auth-access-bottom {
+  border-top-color: var(--divider);
+}
+
+/* Mobile Auth Liquid Glass Controls over Poster Wall */
+:root[data-ui-theme="ios26"] .phone-auth-page {
+  font-family: var(--font-ios);
+}
+
+:root[data-ui-theme="ios26"] .phone-auth-brand img {
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(4, 14, 30, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+:root[data-ui-theme="ios26"] .phone-auth-content .phone-auth-field {
+  border-radius: 16px;
+  background: rgba(18, 24, 38, 0.62);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.16);
+}
+
+:root[data-ui-theme="ios26"] .phone-auth-content .phone-auth-field:focus-within {
+  background: rgba(20, 28, 46, 0.80);
+  border-color: rgba(96, 175, 255, 0.85);
+  box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.34);
+}
+
+:root[data-ui-theme="ios26"] .phone-auth-content .phone-auth-submit {
+  border-radius: 16px;
+  background: linear-gradient(180deg, #2894FF 0%, #0A84FF 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 10px 26px -6px rgba(10, 132, 255, 0.55),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.40);
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. Shared Typography, Panels, Notices, Errors, Empty & Loading States
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .workspace main {
+  font-family: var(--font-ios);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page > h1,
+:root[data-ui-theme="ios26"] .workspace-page > .page-title h1,
+:root[data-ui-theme="ios26"] .workspace .processing-records-page > .page-title h1 {
+  color: var(--ink-primary);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page > .subtitle,
+:root[data-ui-theme="ios26"] .workspace-page > .page-title .subtitle,
+:root[data-ui-theme="ios26"] .processing-records-page > .page-title .subtitle,
+:root[data-ui-theme="ios26"] .muted {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .text-link,
+:root[data-ui-theme="ios26"] .text-link:visited,
+:root[data-ui-theme="ios26"] .back-link {
+  color: var(--ios-blue);
+  font-weight: 500;
+}
+
+:root[data-ui-theme="ios26"] .text-link:hover,
+:root[data-ui-theme="ios26"] .back-link:hover {
+  color: var(--ios-blue-hover);
+}
+
+/* Primary Layer 2 Liquid Glass Panels */
+:root[data-ui-theme="ios26"] .workspace-page .panel,
+:root[data-ui-theme="ios26"] .workspace-page:not(.workspace-page--records) .panel {
+  border-radius: 24px;
+  padding: 24px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+/* Prevent double blur on panels nested inside dialogs or other panels */
+:root[data-ui-theme="ios26"] dialog .panel,
+:root[data-ui-theme="ios26"] .panel .panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  box-shadow: none;
+  border-radius: 18px;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .panel h2 {
+  color: var(--ink-primary);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .panel h3 {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .notice,
+:root[data-ui-theme="ios26"] dialog .notice {
+  border-radius: 16px;
+  background: var(--glass-info-bg);
+  border: 1px solid var(--glass-info-border);
+  color: var(--glass-info-ink);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .error,
+:root[data-ui-theme="ios26"] dialog .error {
+  border-radius: 16px;
+  background: var(--glass-danger-bg);
+  border: 1px solid var(--glass-danger-border);
+  color: var(--glass-danger-ink);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .empty {
+  border-radius: 24px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px dashed var(--divider);
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .table-loading-state,
+:root[data-ui-theme="ios26"] .workspace-page:not(.workspace-page--records) > .loading-rows .loading-row {
+  border-radius: 20px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .design-sk {
+  background: var(--glass-subsurface-strong);
+  border-radius: 10px;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .access-origin-note code,
+:root[data-ui-theme="ios26"] .workspace-page code {
+  border-radius: 8px;
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. Buttons, Inputs, Search Bars & iOS Spring Switches
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .workspace-page button,
+:root[data-ui-theme="ios26"] dialog button {
+  border-radius: 999px;
+  background: var(--glass-btn-bg);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+  font-weight: 500;
+  box-shadow: var(--glass-specular);
+  transition: transform 0.22s var(--spring), background-color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.25s ease, color 0.2s ease;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page button:hover:not(:disabled),
+:root[data-ui-theme="ios26"] dialog button:hover:not(:disabled) {
+  background: var(--glass-btn-hover);
+  border-color: var(--glass-border);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page button:active:not(:disabled),
+:root[data-ui-theme="ios26"] dialog button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .primary,
+:root[data-ui-theme="ios26"] .workspace-page .button-link.primary,
+:root[data-ui-theme="ios26"] dialog .primary {
+  background: linear-gradient(180deg, #2894FF 0%, var(--ios-blue) 100%);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 6px 18px -5px rgba(0, 122, 255, 0.50),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.42);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .primary:not(:disabled):hover,
+:root[data-ui-theme="ios26"] .workspace-page .button-link.primary:hover,
+:root[data-ui-theme="ios26"] dialog .primary:not(:disabled):hover {
+  background: linear-gradient(180deg, #3BA0FF 0%, var(--ios-blue-hover) 100%);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.button-soft, .re0-secondary, .action-inspect),
+:root[data-ui-theme="ios26"] dialog :is(.button-soft, .re0-secondary, .action-inspect) {
+  background: var(--glass-info-bg) !important;
+  color: var(--glass-info-ink) !important;
+  border-color: var(--glass-info-border) !important;
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.button-soft, .re0-secondary, .action-inspect):not(:disabled):hover,
+:root[data-ui-theme="ios26"] dialog :is(.button-soft, .re0-secondary, .action-inspect):not(:disabled):hover {
+  background: rgba(0, 122, 255, 0.20) !important;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .workspace-page :is(.button-soft, .re0-secondary, .action-inspect):not(:disabled):hover,
+:root[data-ui-theme="ios26"][data-theme="dark"] dialog :is(.button-soft, .re0-secondary, .action-inspect):not(:disabled):hover {
+  background: rgba(10, 132, 255, 0.28) !important;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.button-success, .action-resume),
+:root[data-ui-theme="ios26"] dialog :is(.button-success, .action-resume) {
+  background: var(--glass-success-bg);
+  color: var(--glass-success-ink);
+  border-color: var(--glass-success-border);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.button-success, .action-resume):not(:disabled):hover,
+:root[data-ui-theme="ios26"] dialog :is(.button-success, .action-resume):not(:disabled):hover {
+  background: rgba(52, 199, 89, 0.22);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.danger, .button-danger, .text-danger),
+:root[data-ui-theme="ios26"] dialog :is(.danger, .button-danger, .text-danger) {
+  background: var(--glass-danger-bg);
+  color: var(--glass-danger-ink);
+  border-color: var(--glass-danger-border);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.danger, .button-danger, .text-danger):not(:disabled):hover,
+:root[data-ui-theme="ios26"] dialog :is(.danger, .button-danger, .text-danger):not(:disabled):hover {
+  background: rgba(255, 59, 48, 0.20);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.button-warning, .action-ignore),
+:root[data-ui-theme="ios26"] dialog :is(.button-warning, .action-ignore) {
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-ink);
+  border-color: var(--glass-warning-border);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .action-restore,
+:root[data-ui-theme="ios26"] dialog .action-restore {
+  background: var(--glass-purple-bg);
+  color: var(--glass-purple-ink);
+  border-color: var(--glass-purple-border);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .text-button,
+:root[data-ui-theme="ios26"] .workspace-page .detail-plot-toggle,
+:root[data-ui-theme="ios26"] .workspace-page .re0-reset,
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-heading button,
+:root[data-ui-theme="ios26"] .workspace-page .library-detail-summary button,
+:root[data-ui-theme="ios26"] .workspace-page .library-hero-overview button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ios-blue);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .button-link {
+  border-radius: 999px;
+  background: var(--glass-btn-bg);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+  box-shadow: var(--glass-specular);
+  transition: transform 0.22s var(--spring), background-color 0.2s ease;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .button-link:hover {
+  background: var(--glass-btn-hover);
+  transform: translateY(-1px);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .icon-button,
+:root[data-ui-theme="ios26"] dialog .icon-button {
+  border-radius: 999px;
+}
+
+/* Inputs, Textareas & Selects */
+:root[data-ui-theme="ios26"] .workspace-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select),
+:root[data-ui-theme="ios26"] dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
+  border-radius: 14px;
+  background: var(--glass-input-bg);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.22s var(--spring);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select)::placeholder,
+:root[data-ui-theme="ios26"] dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select)::placeholder {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus,
+:root[data-ui-theme="ios26"] dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus {
+  outline: none;
+  border-color: var(--ios-blue);
+  background: var(--glass-input-focus-bg);
+  box-shadow: 0 0 0 3.5px var(--focus-ring);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page label > small,
+:root[data-ui-theme="ios26"] dialog label > small {
+  color: var(--ink-secondary);
+}
+
+/* Composite Search Containers */
+:root[data-ui-theme="ios26"] .workspace-page :is(.catalog-search, .library-search, .record-search, .re0-in-result-search, .review-toolbar > .list-search, .toolbar > .search-field) {
+  border-radius: 999px;
+  background: var(--glass-input-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), 0 4px 16px -6px rgba(15, 23, 42, 0.12), 0 0 0 0.5px var(--glass-border-outer);
+  transition: border-color 0.22s ease, box-shadow 0.25s var(--spring), background-color 0.22s ease;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .toolbar > .search-field {
+  padding: 0 16px;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.catalog-search, .library-search, .record-search, .re0-in-result-search, .review-toolbar > .list-search, .toolbar > .search-field):focus-within {
+  outline: none;
+  border-color: var(--ios-blue);
+  background: var(--glass-input-focus-bg);
+  box-shadow: 0 0 0 3.5px var(--focus-ring), var(--glass-shadow);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.catalog-search, .library-search, .record-search, .re0-in-result-search, .list-search, .search-field) input:not([type="checkbox"]):not([type="radio"]) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page :is(.catalog-search, .library-search, .record-search, .re0-in-result-search, .list-search) > svg {
+  color: var(--ink-tertiary);
+}
+
+/* Native Checkbox Switches -> Authentic iOS 26 Spring Switches */
+:root[data-ui-theme="ios26"] input[role="switch"],
+:root[data-ui-theme="ios26"] .re0-config .toggle-row input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 46px;
+  min-width: 46px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(120, 120, 128, 0.28);
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.28s var(--spring);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-ui-theme="ios26"] input[role="switch"]::after,
+:root[data-ui-theme="ios26"] .re0-config .toggle-row input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.10);
+  transition: transform 0.28s var(--spring-bounce);
+  transform: translateX(0);
+}
+
+:root[data-ui-theme="ios26"] input[role="switch"]:checked,
+:root[data-ui-theme="ios26"] .re0-config .toggle-row input[type="checkbox"]:checked {
+  background: var(--ios-green);
+}
+
+:root[data-ui-theme="ios26"] input[role="switch"]:checked::after,
+:root[data-ui-theme="ios26"] .re0-config .toggle-row input[type="checkbox"]:checked::before {
+  left: 2px;
+  transform: translateX(18px);
+}
+
+:root[data-ui-theme="ios26"] .switch-row {
+  border-bottom-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .switch-row b {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .switch-row small {
+  color: var(--ink-secondary);
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. Segmented Controls, Tabs, Filter Panels, Chips & Semantic Badges
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .workspace-page .workspace-tabs,
+:root[data-ui-theme="ios26"] .workspace-page .tabs {
+  border-radius: 18px;
+  padding: 5px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .workspace-tabs a,
+:root[data-ui-theme="ios26"] .workspace-page .tabs button {
+  border-radius: 13px;
+  color: var(--ink-secondary);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: background-color 0.22s var(--spring), color 0.2s ease, box-shadow 0.22s ease;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .workspace-tabs a:hover:not(.active),
+:root[data-ui-theme="ios26"] .workspace-page .tabs button:hover:not(.selected) {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .workspace-tabs a.active,
+:root[data-ui-theme="ios26"] .workspace-page .tabs button.selected {
+  background: var(--glass-surface-elevated);
+  color: var(--ios-blue);
+  box-shadow: var(--glass-specular), 0 4px 12px -4px rgba(0, 122, 255, 0.20);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .workspace-page .workspace-tabs a.active,
+:root[data-ui-theme="ios26"][data-theme="dark"] .workspace-page .tabs button.selected {
+  background: rgba(10, 132, 255, 0.24);
+  color: #FFFFFF;
+}
+
+/* Filter Panels */
+:root[data-ui-theme="ios26"] .workspace-page :is(.expanded-filters, .list-filter-panel, .record-filter-panel, .review-toolbar, .re0-search-filters, .catalog-preferences) {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-row + .expanded-filter-row,
+:root[data-ui-theme="ios26"] .workspace-page .re0-search-filters .expanded-filter-row {
+  border-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-label,
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-heading {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-options .filter-chip,
+:root[data-ui-theme="ios26"] .workspace-page .catalog-filters button,
+:root[data-ui-theme="ios26"] .workspace-page .review-filters button,
+:root[data-ui-theme="ios26"] .workspace-page .task-center-tabs button {
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink-secondary);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-options .filter-chip:hover:not(:disabled),
+:root[data-ui-theme="ios26"] .workspace-page .catalog-filters button:hover:not(:disabled),
+:root[data-ui-theme="ios26"] .workspace-page .review-filters button:hover:not(:disabled),
+:root[data-ui-theme="ios26"] .workspace-page .task-center-tabs button:hover:not(:disabled) {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-options .filter-chip.selected,
+:root[data-ui-theme="ios26"] .workspace-page .re0-search-filters .filter-chip.selected,
+:root[data-ui-theme="ios26"] .workspace-page .catalog-filters button.selected,
+:root[data-ui-theme="ios26"] .workspace-page .review-filters button.selected,
+:root[data-ui-theme="ios26"] .workspace-page .task-center-tabs [aria-pressed="true"],
+:root[data-ui-theme="ios26"] .workspace-page .task-center-panel [aria-pressed="true"] {
+  background: linear-gradient(180deg, #2894FF 0%, var(--ios-blue) 100%);
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -3px rgba(0, 122, 255, 0.44),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.35);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-options .filter-chip small {
+  background: var(--glass-subsurface-strong);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .expanded-filter-options .filter-chip.selected small {
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+
+/* Badges & Status Pills */
+:root[data-ui-theme="ios26"] .badge {
+  border-radius: 999px;
+  background: var(--glass-subsurface-strong);
+  color: var(--ink-secondary);
+  border: 1px solid var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .status-pill {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"] .status-pill.tone-success,
+:root[data-ui-theme="ios26"] .status-enabled,
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="running"],
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="connected"],
+:root[data-ui-theme="ios26"] .checkin-badge.success,
+:root[data-ui-theme="ios26"] .built-in-plugin-status[data-status="enabled"],
+:root[data-ui-theme="ios26"] .re0-owned-label,
+:root[data-ui-theme="ios26"] .re0-credit.free {
+  background: var(--glass-success-bg);
+  border-color: var(--glass-success-border);
+  color: var(--glass-success-ink);
+}
+
+:root[data-ui-theme="ios26"] .status-pill.tone-info,
+:root[data-ui-theme="ios26"] .checkin-badge.pending,
+:root[data-ui-theme="ios26"] .count-chip {
+  background: var(--glass-info-bg);
+  border-color: var(--glass-info-border);
+  color: var(--glass-info-ink);
+  border-radius: 999px;
+}
+
+:root[data-ui-theme="ios26"] .status-pill.tone-warning,
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="starting"],
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="checking"],
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="unsaved"],
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="unknown"],
+:root[data-ui-theme="ios26"] .checkin-badge.warning,
+:root[data-ui-theme="ios26"] .re0-credit {
+  background: var(--glass-warning-bg);
+  border-color: var(--glass-warning-border);
+  color: var(--glass-warning-ink);
+}
+
+:root[data-ui-theme="ios26"] .status-pill.tone-danger,
+:root[data-ui-theme="ios26"] .emby-state-badge[data-state="error"],
+:root[data-ui-theme="ios26"] .checkin-badge.error,
+:root[data-ui-theme="ios26"] .built-in-plugin-status[data-status="error"] {
+  background: var(--glass-danger-bg);
+  border-color: var(--glass-danger-border);
+  color: var(--glass-danger-ink);
+}
+
+:root[data-ui-theme="ios26"] .status-pill.tone-muted,
+:root[data-ui-theme="ios26"] .status-disabled,
+:root[data-ui-theme="ios26"] .emby-state-badge,
+:root[data-ui-theme="ios26"] .checkin-badge,
+:root[data-ui-theme="ios26"] .built-in-plugin-status {
+  background: var(--glass-subsurface-strong);
+  border-color: var(--divider);
+  color: var(--ink-secondary);
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. Data Tables & Pagination
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .workspace-page .data-table {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .data-table th {
+  background: var(--glass-table-head);
+  color: var(--ink-tertiary);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .data-table td {
+  border-top-color: var(--divider);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .data-table td > small {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .data-table tbody tr {
+  transition: background-color 0.16s ease;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .data-table tbody tr:hover {
+  background: var(--glass-row-hover);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .data-table button {
+  border-radius: 999px;
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .pagination {
+  color: var(--ink-secondary);
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. Overview / Dashboard (Admin & Personal)
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .dashboard-runtime {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(175%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), 0 2px 10px -4px rgba(15, 23, 42, 0.12);
+  color: var(--ink-secondary);
+  padding: 5px 12px;
+  font-weight: 500;
+}
+
+:root[data-ui-theme="ios26"] .dashboard-runtime i[data-running="true"] {
+  background: var(--ios-green);
+  box-shadow: 0 0 8px rgba(52, 199, 89, 0.72);
+}
+
+:root[data-ui-theme="ios26"] .admin-overview-dashboard .dashboard-metric,
+:root[data-ui-theme="ios26"] .personal-dashboard .dashboard-metric {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  transition: transform 0.26s var(--spring), background-color 0.22s ease,
+    box-shadow 0.28s ease, border-color 0.22s ease;
+}
+
+:root[data-ui-theme="ios26"] .admin-overview-dashboard .dashboard-metric:hover,
+:root[data-ui-theme="ios26"] .personal-dashboard .dashboard-metric:hover {
+  transform: translateY(-2px);
+  background: var(--glass-bg-hover);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .admin-overview-dashboard .dashboard-metric > .dashboard-metric-icon,
+:root[data-ui-theme="ios26"] .personal-dashboard .dashboard-metric > .dashboard-metric-icon {
+  border-radius: 15px;
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.35);
+}
+
+:root[data-ui-theme="ios26"] .dashboard-metric-copy span {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page[data-page="overview"] .admin-overview-dashboard .overview-module-grid .panel,
+:root[data-ui-theme="ios26"] .workspace-page[data-page="overview"] .personal-dashboard .personal-overview-module {
+  border-radius: 24px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .overview-module-icon {
+  border-radius: 11px;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.25),
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.32);
+}
+
+:root[data-ui-theme="ios26"] .admin-overview-dashboard .overview-library-stats > div,
+:root[data-ui-theme="ios26"] .admin-overview-dashboard .overview-queue .overview-job,
+:root[data-ui-theme="ios26"] .personal-dashboard .dashboard-library-empty {
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+}
+
+:root[data-ui-theme="ios26"] .overview-meter meter,
+:root[data-ui-theme="ios26"] .overview-meter-track,
+:root[data-ui-theme="ios26"] .overview-meter meter::-webkit-meter-bar {
+  background: var(--glass-subsurface-strong);
+}
+
+:root[data-ui-theme="ios26"] .overview-meter meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, var(--ios-blue), #5AC8FA);
+}
+
+:root[data-ui-theme="ios26"] .overview-disk meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, var(--ios-green), #5DE0A5);
+}
+
+:root[data-ui-theme="ios26"] .overview-review {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .overview-shortcuts > a {
+  border-radius: 20px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  transition: transform 0.24s var(--spring), background-color 0.2s ease, box-shadow 0.26s ease;
+}
+
+:root[data-ui-theme="ios26"] .overview-shortcuts > a:hover {
+  transform: translateY(-2px);
+  background: var(--glass-bg-hover);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg);
+}
+
+/* ----------------------------------------------------------------------------
+ * 9. Discover, Media Cards, Media Detail & RE0 Resources
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .discovery-cinema-hero {
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--glass-shadow-lg);
+}
+
+:root[data-ui-theme="ios26"] .discovery-hero-content .catalog-search {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    0 14px 36px -8px rgba(0, 0, 0, 0.34);
+  color: #11141B;
+}
+
+:root[data-ui-theme="ios26"] .discovery-hero-content .catalog-search input {
+  color: #11141B;
+}
+
+:root[data-ui-theme="ios26"] .discovery-hero-content .catalog-search input::placeholder {
+  color: rgba(24, 30, 44, 0.52);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .discovery-hero-content .catalog-search {
+  background: rgba(24, 29, 44, 0.78);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.20),
+    0 16px 40px -8px rgba(0, 0, 0, 0.56);
+  color: #F5F7FA;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .discovery-hero-content .catalog-search input {
+  color: #F5F7FA;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .discovery-hero-content .catalog-search input::placeholder {
+  color: rgba(235, 240, 250, 0.55);
+}
+
+:root[data-ui-theme="ios26"] .discovery-featured-footer button {
+  border-radius: 999px;
+  background: rgba(20, 26, 38, 0.48);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+/* Media Poster Cards */
+:root[data-ui-theme="ios26"] .media-card {
+  border-radius: 20px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  transition: transform 0.28s var(--spring), box-shadow 0.3s ease, border-color 0.24s ease;
+}
+
+:root[data-ui-theme="ios26"] .media-card:hover,
+:root[data-ui-theme="ios26"] .media-card:focus-within {
+  transform: translateY(-4px);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+  border-color: var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .media-card-link,
+:root[data-ui-theme="ios26"] .media-card-link:visited {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .media-card-caption small {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .overview-recent-strip .media-card,
+:root[data-ui-theme="ios26"] .personal-overview-rail .media-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .overview-recent-strip .media-card:hover,
+:root[data-ui-theme="ios26"] .personal-overview-rail .media-card:hover {
+  transform: translateY(-3px);
+  box-shadow: none;
+}
+
+/* Media Detail Hero */
+:root[data-ui-theme="ios26"] .detail-hero {
+  border-radius: 28px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .detail-badges > span,
+:root[data-ui-theme="ios26"] .detail-genres span {
+  border-radius: 999px;
+  background: var(--glass-subsurface-strong);
+  border: 1px solid var(--divider);
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .detail-badges .detail-owned {
+  background: var(--glass-success-bg);
+  border-color: var(--glass-success-border);
+  color: var(--glass-success-ink);
+}
+
+:root[data-ui-theme="ios26"] .detail-original,
+:root[data-ui-theme="ios26"] .detail-tagline,
+:root[data-ui-theme="ios26"] .detail-facts small,
+:root[data-ui-theme="ios26"] .detail-id,
+:root[data-ui-theme="ios26"] .detail-synopsis-text,
+:root[data-ui-theme="ios26"] .detail-countries,
+:root[data-ui-theme="ios26"] .hero-cast-heading > small,
+:root[data-ui-theme="ios26"] .hero-cast-person > small {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .detail-synopsis h2,
+:root[data-ui-theme="ios26"] .hero-cast-heading h3,
+:root[data-ui-theme="ios26"] .hero-cast-person b {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .detail-synopsis,
+:root[data-ui-theme="ios26"] .detail-facts > div,
+:root[data-ui-theme="ios26"] .detail-countries,
+:root[data-ui-theme="ios26"] .hero-cast-strip {
+  border-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .workspace-page .hero-cast-frame .cast-scroll-arrow {
+  border-radius: 999px;
+  background: var(--glass-btn-bg);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+}
+
+/* RE0 Resource Cards */
+:root[data-ui-theme="ios26"] .re0-result-card,
+:root[data-ui-theme="ios26"] .re0-local-grid article,
+:root[data-ui-theme="ios26"] .re0-list article,
+:root[data-ui-theme="ios26"] .re0-transfer-box {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .re0-result-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg);
+  border-color: var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .re0-result-card h3.re0-card-title {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .re0-card-remark {
+  background: var(--glass-subsurface);
+  border-radius: 12px;
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .re0-card-footer {
+  border-top-color: var(--divider);
+}
+
+/* ----------------------------------------------------------------------------
+ * 10. Library & Library Detail
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .library-detail-hero {
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--glass-shadow-lg);
+}
+
+:root[data-ui-theme="ios26"] .library-detail-summary {
+  border-radius: 24px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .library-episode-detail,
+:root[data-ui-theme="ios26"] .library-spec-group,
+:root[data-ui-theme="ios26"] .library-detail-tracks > div {
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+}
+
+:root[data-ui-theme="ios26"] .library-spec-head > span,
+:root[data-ui-theme="ios26"] .library-spec-group h3 small,
+:root[data-ui-theme="ios26"] .library-spec-track small {
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+/* ----------------------------------------------------------------------------
+ * 11. Subscriptions & Requests (Review)
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .subscription-summary {
+  padding: 16px 22px;
+  border-radius: 20px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .subscription-summary > div {
+  color: var(--ios-blue);
+}
+
+:root[data-ui-theme="ios26"] .subscription-summary span {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .subscription-summary b {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"] .subscription-card,
+:root[data-ui-theme="ios26"] .request-card,
+:root[data-ui-theme="ios26"] .review-card,
+:root[data-ui-theme="ios26"] .workspace-page button.review-stat,
+:root[data-ui-theme="ios26"] .review-auto-compact,
+:root[data-ui-theme="ios26"] .review-auto-control {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+  transition: transform 0.24s var(--spring), box-shadow 0.26s ease, background-color 0.2s ease;
+}
+
+:root[data-ui-theme="ios26"] .subscription-cover-state .status-pill {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 4px 12px rgba(10, 15, 31, 0.24);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .subscription-cover-state .status-pill {
+  background: rgba(18, 24, 38, 0.86);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+:root[data-ui-theme="ios26"] .subscription-card:hover,
+:root[data-ui-theme="ios26"] .review-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg);
+}
+
+:root[data-ui-theme="ios26"] .review-stat span,
+:root[data-ui-theme="ios26"] .request-card-info > p,
+:root[data-ui-theme="ios26"] .request-applicant,
+:root[data-ui-theme="ios26"] .request-card-note p,
+:root[data-ui-theme="ios26"] .subscription-progress {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .request-card-info h3,
+:root[data-ui-theme="ios26"] .subscription-card h3 {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .request-card-note {
+  border-top-color: var(--divider);
+}
+
+/* ----------------------------------------------------------------------------
+ * 12. Resources Archive, Processing Records, Manual Tasks & Log Center
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .resource-archive-card,
+:root[data-ui-theme="ios26"] .processing-records-page .organize-record-card,
+:root[data-ui-theme="ios26"] .processing-records-page .record-summary > div,
+:root[data-ui-theme="ios26"] .record {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .panel .record {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  box-shadow: none;
+  border-radius: 16px;
+}
+
+:root[data-ui-theme="ios26"] .resource-card-title-group h3,
+:root[data-ui-theme="ios26"] .processing-records-page .record-card-heading h3 {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .resource-card-source,
+:root[data-ui-theme="ios26"] .resource-card-date,
+:root[data-ui-theme="ios26"] .resource-card-association,
+:root[data-ui-theme="ios26"] .resource-transfer-note,
+:root[data-ui-theme="ios26"] .processing-records-page .record-summary small,
+:root[data-ui-theme="ios26"] .processing-records-page .record-filename,
+:root[data-ui-theme="ios26"] .processing-records-page .record-card-facts,
+:root[data-ui-theme="ios26"] .processing-records-page .record-card-tags,
+:root[data-ui-theme="ios26"] .processing-records-page .record-card-bottom time {
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .resource-card-association,
+:root[data-ui-theme="ios26"] .processing-records-page .record-card-bottom,
+:root[data-ui-theme="ios26"] .manual-task-row {
+  border-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .processing-records-page .record-type-icon {
+  border-radius: 12px;
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+}
+
+:root[data-ui-theme="ios26"] .processing-records-page .record-type-icon.record-tv {
+  background: var(--glass-purple-bg);
+  color: var(--glass-purple-ink);
+}
+
+:root[data-ui-theme="ios26"] .processing-records-page .record-card-tags b {
+  background: var(--glass-subsurface-strong);
+  color: var(--ink-primary);
+  border-radius: 6px;
+}
+
+:root[data-ui-theme="ios26"] .record-selection-toolbar {
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg);
+}
+
+/* Log Center */
+:root[data-ui-theme="ios26"] .log-stream {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+}
+
+:root[data-ui-theme="ios26"] .log-entry {
+  border-bottom-color: var(--divider);
+  border-radius: 10px;
+}
+
+:root[data-ui-theme="ios26"] .log-entry pre {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .log-entry time,
+:root[data-ui-theme="ios26"] .log-component {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .log-info {
+  border-left-color: var(--ios-blue);
+}
+
+:root[data-ui-theme="ios26"] .log-warning {
+  border-left-color: var(--ios-orange);
+  background: var(--glass-warning-bg);
+}
+
+:root[data-ui-theme="ios26"] .log-error,
+:root[data-ui-theme="ios26"] .log-critical {
+  border-left-color: var(--ios-red);
+  background: var(--glass-danger-bg);
+}
+
+:root[data-ui-theme="ios26"] .log-summary {
+  background: var(--glass-info-bg);
+}
+
+/* ----------------------------------------------------------------------------
+ * 13. Processing Policy, Users, Connection Settings & Plugins
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] .processing-action,
+:root[data-ui-theme="ios26"] .radio-cards label,
+:root[data-ui-theme="ios26"] .metric,
+:root[data-ui-theme="ios26"] .checkin-status,
+:root[data-ui-theme="ios26"] .re0-account-stats > div,
+:root[data-ui-theme="ios26"] .re0-unlock-permission,
+:root[data-ui-theme="ios26"] .authorization-status,
+:root[data-ui-theme="ios26"] .update-progress {
+  border-radius: 18px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .radio-cards label.selected {
+  background: var(--glass-info-bg);
+  border-color: var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .metric-number {
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  font-weight: 600;
+}
+
+:root[data-ui-theme="ios26"] .save-bar {
+  border-top-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .user-summary {
+  border-radius: 22px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  padding: 20px 8px;
+}
+
+:root[data-ui-theme="ios26"] .user-summary > div {
+  border-right-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .user-avatar {
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  border: 1px solid var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .emby-setting-icon,
+:root[data-ui-theme="ios26"] .checkin-icon {
+  border-radius: 14px;
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  border: 1px solid var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .re0-account-stats b,
+:root[data-ui-theme="ios26"] .re0-token-meta b {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .re0-token-meta b.token-valid {
+  color: var(--glass-success-ink);
+}
+
+:root[data-ui-theme="ios26"] .re0-token-meta b.token-expired {
+  color: var(--glass-danger-ink);
+}
+
+:root[data-ui-theme="ios26"] .re0-membership {
+  border-radius: 999px;
+  background: var(--glass-success-bg);
+  color: var(--glass-success-ink);
+}
+
+:root[data-ui-theme="ios26"] .drive115-active-qr img,
+:root[data-ui-theme="ios26"] .qr-box {
+  border-radius: 18px;
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+:root[data-ui-theme="ios26"] .built-in-plugins .built-in-plugin {
+  transition: transform 0.26s var(--spring), box-shadow 0.28s ease, background-color 0.22s ease;
+}
+
+:root[data-ui-theme="ios26"] .built-in-plugins .built-in-plugin:hover {
+  transform: translateY(-3px);
+  background: var(--glass-bg-hover);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg);
+}
+
+:root[data-ui-theme="ios26"] .built-in-plugin-icon {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.32);
+}
+
+:root[data-ui-theme="ios26"] .built-in-plugins .built-in-plugin-description {
+  color: var(--ink-secondary);
+}
+
+/* ----------------------------------------------------------------------------
+ * 14. All Native <dialog> Modals, Pickers, Recognition Lab & Cover Editors
+ * ---------------------------------------------------------------------------- */
+:root[data-ui-theme="ios26"] dialog {
+  border-radius: 28px;
+  background: var(--glass-bg-popover);
+  backdrop-filter: blur(42px) saturate(210%);
+  -webkit-backdrop-filter: blur(42px) saturate(210%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] dialog::backdrop {
+  background: rgba(9, 13, 24, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] dialog::backdrop {
+  background: rgba(2, 4, 10, 0.62);
+}
+
+:root[data-ui-theme="ios26"] .app-shell dialog .dialog-head,
+:root[data-ui-theme="ios26"] .app-shell dialog .dialog-foot,
+:root[data-ui-theme="ios26"] dialog .dialog-head,
+:root[data-ui-theme="ios26"] dialog .dialog-foot,
+:root[data-ui-theme="ios26"] .lab-dialog-heading,
+:root[data-ui-theme="ios26"] .lab-dialog-footer {
+  background: transparent;
+  border-color: var(--divider);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .app-shell dialog .dialog-foot button,
+:root[data-ui-theme="ios26"] dialog .dialog-foot button {
+  border-radius: 999px;
+}
+
+:root[data-ui-theme="ios26"] .app-shell dialog .dialog-head .icon-button,
+:root[data-ui-theme="ios26"] dialog .dialog-head .icon-button {
+  border-radius: 999px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .app-shell dialog .dialog-head .icon-button:hover,
+:root[data-ui-theme="ios26"] dialog .dialog-head .icon-button:hover {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+/* Directory Picker & Identity Search & Detail Dialogs */
+:root[data-ui-theme="ios26"] .folder-list > button,
+:root[data-ui-theme="ios26"] .archive-identity-results > button,
+:root[data-ui-theme="ios26"] .tmdb-candidate {
+  border-radius: 16px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .folder-list > button:hover,
+:root[data-ui-theme="ios26"] .archive-identity-results > button:hover,
+:root[data-ui-theme="ios26"] .tmdb-candidate:hover {
+  background: var(--glass-item-hover);
+  border-color: var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .resource-detail-hero,
+:root[data-ui-theme="ios26"] .resource-facts-grid > div,
+:root[data-ui-theme="ios26"] .resource-link-row,
+:root[data-ui-theme="ios26"] .archive-candidate-confirm,
+:root[data-ui-theme="ios26"] .raw-message,
+:root[data-ui-theme="ios26"] .record-history,
+:root[data-ui-theme="ios26"] .record-history li,
+:root[data-ui-theme="ios26"] .batch-results li {
+  border-radius: 16px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+}
+
+/* Recognition Lab Dialog */
+:root[data-ui-theme="ios26"] dialog.recognition-lab {
+  background: var(--glass-bg-popover);
+}
+
+:root[data-ui-theme="ios26"] .lab-heading-icon {
+  border-radius: 16px;
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+}
+
+:root[data-ui-theme="ios26"] .lab-result,
+:root[data-ui-theme="ios26"] .lab-panel,
+:root[data-ui-theme="ios26"] .lab-naming-panel,
+:root[data-ui-theme="ios26"] .lab-pending,
+:root[data-ui-theme="ios26"] .lab-empty {
+  border-radius: 20px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .lab-facts > div,
+:root[data-ui-theme="ios26"] .lab-result[open] > summary,
+:root[data-ui-theme="ios26"] .lab-archive-item {
+  border-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .lab-facts dd,
+:root[data-ui-theme="ios26"] .lab-result-title,
+:root[data-ui-theme="ios26"] .lab-panel-heading h3,
+:root[data-ui-theme="ios26"] .lab-path code {
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] .lab-facts dt,
+:root[data-ui-theme="ios26"] .lab-heading-copy p,
+:root[data-ui-theme="ios26"] .lab-heading-copy > small,
+:root[data-ui-theme="ios26"] .lab-scope-note {
+  color: var(--ink-secondary);
+}
+
+/* Emby Cover Dialogs */
+:root[data-ui-theme="ios26"] .emby-cover-tabs {
+  border-bottom-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .emby-cover-tabs button {
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-secondary);
+}
+
+:root[data-ui-theme="ios26"] .emby-cover-tabs button[aria-current] {
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  border-color: var(--glass-info-border);
+}
+
+:root[data-ui-theme="ios26"] .emby-library-templates button,
+:root[data-ui-theme="ios26"] .emby-cover-library-grid label,
+:root[data-ui-theme="ios26"] .emby-cover-preview-grid article,
+:root[data-ui-theme="ios26"] .emby-cover-english,
+:root[data-ui-theme="ios26"] .emby-cover-typography,
+:root[data-ui-theme="ios26"] .emby-cover-schedule {
+  border-radius: 16px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  box-shadow: none;
+}
+
+:root[data-ui-theme="ios26"] .emby-library-templates button[aria-pressed="true"],
+:root[data-ui-theme="ios26"] .emby-cover-results button[aria-pressed="true"] {
+  background: var(--glass-info-bg);
+  border-color: var(--ios-blue);
+  box-shadow: 0 0 0 1px var(--ios-blue);
+}
+
+/* ----------------------------------------------------------------------------
+ * 15. Mobile Responsive Polish & Viewport Safety
+ * ---------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  :root[data-ui-theme="ios26"] .workspace-page .panel,
+  :root[data-ui-theme="ios26"] .workspace-page:not(.workspace-page--records) .panel {
+    border-radius: 20px;
+    padding: 18px;
+  }
+
+  :root[data-ui-theme="ios26"] .workspace-page .connection-section-select {
+    border-radius: 18px;
+    background: var(--glass-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-specular), var(--glass-shadow);
+  }
+
+  :root[data-ui-theme="ios26"] .workspace-page:is([data-page="jobs"], [data-page="users"]) .data-table {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  :root[data-ui-theme="ios26"] .workspace-page:is([data-page="jobs"], [data-page="users"]) .data-table tr {
+    border-radius: 20px;
+    background: var(--glass-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  }
+
+  :root[data-ui-theme="ios26"] .app-shell--mobile .mobile-menu[open] {
+    border-radius: 30px 30px 0 0;
+  }
+
+  :root[data-ui-theme="ios26"] .update-banner {
+    margin: 10px 14px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui-theme="ios26"] .sidebar a.side-nav-link,
+  :root[data-ui-theme="ios26"] .workspace-page button,
+  :root[data-ui-theme="ios26"] dialog button,
+  :root[data-ui-theme="ios26"] .dashboard-metric,
+  :root[data-ui-theme="ios26"] .media-card,
+  :root[data-ui-theme="ios26"] .subscription-card,
+  :root[data-ui-theme="ios26"] .overview-shortcuts > a,
+  :root[data-ui-theme="ios26"] .built-in-plugins .built-in-plugin,
+  :root[data-ui-theme="ios26"] input[role="switch"],
+  :root[data-ui-theme="ios26"] input[role="switch"]::after {
+    transition: none !important;
+  }
+}

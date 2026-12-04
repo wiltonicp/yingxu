@@ -7,6 +7,8 @@ import './style.css';
 import './MobileShell.css';
 import './WorkspacePolish.css';
 import './Theme.css';
+import './themes/ios26.css';
+import './themes/ios26-workspace.css';
 import './Theme';
 
 const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}});

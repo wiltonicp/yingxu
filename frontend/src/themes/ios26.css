@@ -1,0 +1,820 @@
+/* ============================================================================
+ * Yingxu System-Wide iOS 26 Liquid Glass Theme Architecture
+ * Orthogonal to light/dark color mode:
+ *   - UI Theme attribute:  html[data-ui-theme="ios26" | "classic"]
+ *   - Color Mode attribute: html[data-theme="light" | "dark"]
+ *
+ * Future pages and modules can opt into this system by consuming the tokens
+ * below (--bg-canvas, --glass-*, --ink-*, --ios-*) and reusable primitives
+ * (.ambient-stage, .liquid-glass, .liquid-glass-strong, .glass-interactive,
+ * .glass-pop, .ios-switch, .ios-toast, .composer-shell, .send-btn, .msg-enter).
+ * ============================================================================ */
+
+:root {
+  --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Light Mode Liquid Glass Tokens */
+:root[data-ui-theme="ios26"] {
+  --bg-canvas: #EEF2F7;
+  --ink-primary: #11141B;
+  --ink-secondary: rgba(24, 30, 44, 0.68);
+  --ink-tertiary: rgba(24, 30, 44, 0.48);
+  --ios-blue: #007AFF;
+  --ios-blue-hover: #0066D6;
+  --ios-indigo: #5856D6;
+  --ios-green: #34C759;
+  --ios-orange: #FF9500;
+  --ios-purple: #AF52DE;
+  --ios-red: #FF3B30;
+
+  /* Bridge standard workspace variables to iOS 26 tokens */
+  --blue: var(--ios-blue);
+  --ink: var(--ink-primary);
+  --muted: var(--ink-secondary);
+  --line: rgba(15, 23, 42, 0.10);
+  --surface: rgba(255, 255, 255, 0.74);
+  --surface-subtle: rgba(15, 23, 42, 0.045);
+  --focus-ring: rgba(0, 122, 255, 0.22);
+  --app-chrome-background: var(--bg-canvas);
+
+  --glass-bg: rgba(255, 255, 255, 0.60);
+  --glass-surface: rgba(255, 255, 255, 0.72);
+  --glass-surface-elevated: rgba(255, 255, 255, 0.85);
+  --glass-bg-strong: rgba(255, 255, 255, 0.78);
+  --glass-bg-popover: rgba(255, 255, 255, 0.95);
+  --glass-bg-hover: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.84);
+  --glass-border-outer: rgba(15, 23, 42, 0.08);
+  --glass-specular: inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.04);
+  --glass-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.10),
+    0 2px 8px -2px rgba(15, 23, 42, 0.05);
+  --glass-shadow-lg: 0 22px 54px -14px rgba(15, 23, 42, 0.14),
+    0 4px 16px -4px rgba(15, 23, 42, 0.06);
+
+  --orb-1: rgba(96, 165, 250, 0.26);
+  --orb-2: rgba(167, 139, 250, 0.22);
+  --orb-3: rgba(56, 189, 248, 0.18);
+  --divider: rgba(15, 23, 42, 0.10);
+  --kbd-bg: rgba(15, 23, 42, 0.06);
+  --composer-action-bg: rgba(15, 23, 42, 0.065);
+  --composer-action-bg-hover: rgba(15, 23, 42, 0.115);
+  --composer-action-bg-active: rgba(0, 122, 255, 0.13);
+  --composer-action-border: rgba(15, 23, 42, 0.12);
+  --composer-action-border-hover: rgba(15, 23, 42, 0.20);
+  --composer-action-ink: #1E293B;
+  --composer-action-ink-hover: #0B1220;
+  --composer-action-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --send-idle-bg: rgba(15, 23, 42, 0.09);
+  --send-idle-border: rgba(15, 23, 42, 0.14);
+  --send-idle-ink: #526075;
+  --send-idle-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --glass-item-hover: rgba(15, 23, 42, 0.05);
+  --glass-subsurface: rgba(15, 23, 42, 0.045);
+  --glass-subsurface-strong: rgba(15, 23, 42, 0.075);
+  --glass-input-bg: rgba(255, 255, 255, 0.72);
+  --glass-input-focus-bg: rgba(255, 255, 255, 0.96);
+  --glass-btn-bg: rgba(255, 255, 255, 0.76);
+  --glass-btn-hover: rgba(255, 255, 255, 0.96);
+  --glass-table-head: rgba(240, 244, 250, 0.78);
+  --glass-row-hover: rgba(0, 122, 255, 0.045);
+  --glass-tint-blue: rgba(0, 122, 255, 0.12);
+  --glass-info-bg: rgba(0, 122, 255, 0.11);
+  --glass-info-ink: #0062CC;
+  --glass-info-border: rgba(0, 122, 255, 0.22);
+  --glass-success-bg: rgba(52, 199, 89, 0.13);
+  --glass-success-ink: #147A38;
+  --glass-success-border: rgba(52, 199, 89, 0.28);
+  --glass-warning-bg: rgba(255, 149, 0, 0.14);
+  --glass-warning-ink: #9E5800;
+  --glass-warning-border: rgba(255, 149, 0, 0.30);
+  --glass-danger-bg: rgba(255, 59, 48, 0.11);
+  --glass-danger-ink: #C92A2A;
+  --glass-danger-border: rgba(255, 59, 48, 0.24);
+  --glass-purple-bg: rgba(175, 82, 222, 0.12);
+  --glass-purple-ink: #7B2EA8;
+  --glass-purple-border: rgba(175, 82, 222, 0.24);
+}
+
+/* Dark Mode Liquid Glass Tokens */
+:root[data-ui-theme="ios26"][data-theme="dark"] {
+  --bg-canvas: #090B11;
+  --ink-primary: #F5F7FA;
+  --ink-secondary: rgba(235, 240, 250, 0.70);
+  --ink-tertiary: rgba(235, 240, 250, 0.46);
+  --ios-blue: #0A84FF;
+  --ios-blue-hover: #3399FF;
+  --ios-indigo: #5E5CE6;
+  --ios-green: #30D158;
+  --ios-orange: #FF9F0A;
+  --ios-purple: #BF5AF2;
+  --ios-red: #FF453A;
+
+  /* Bridge standard workspace variables to iOS 26 dark tokens */
+  --blue: var(--ios-blue);
+  --ink: var(--ink-primary);
+  --muted: var(--ink-secondary);
+  --line: rgba(255, 255, 255, 0.12);
+  --surface: rgba(24, 29, 42, 0.72);
+  --surface-subtle: rgba(255, 255, 255, 0.06);
+  --focus-ring: rgba(10, 132, 255, 0.30);
+  --app-chrome-background: var(--bg-canvas);
+
+  --glass-bg: rgba(28, 33, 46, 0.56);
+  --glass-surface: rgba(24, 29, 42, 0.68);
+  --glass-surface-elevated: rgba(32, 38, 54, 0.82);
+  --glass-bg-strong: rgba(32, 37, 52, 0.76);
+  --glass-bg-popover: rgba(22, 26, 40, 0.96);
+  --glass-bg-hover: rgba(48, 55, 74, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-border-outer: rgba(0, 0, 0, 0.46);
+  --glass-specular: inset 0 1px 0.8px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.28);
+  --glass-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.50),
+    0 2px 10px -2px rgba(0, 0, 0, 0.34);
+  --glass-shadow-lg: 0 26px 64px -16px rgba(0, 0, 0, 0.68),
+    0 6px 20px -4px rgba(0, 0, 0, 0.42);
+
+  --orb-1: rgba(10, 132, 255, 0.24);
+  --orb-2: rgba(139, 92, 246, 0.22);
+  --orb-3: rgba(14, 165, 233, 0.16);
+  --divider: rgba(255, 255, 255, 0.12);
+  --kbd-bg: rgba(255, 255, 255, 0.10);
+  --composer-action-bg: rgba(255, 255, 255, 0.10);
+  --composer-action-bg-hover: rgba(255, 255, 255, 0.17);
+  --composer-action-bg-active: rgba(10, 132, 255, 0.24);
+  --composer-action-border: rgba(255, 255, 255, 0.16);
+  --composer-action-border-hover: rgba(255, 255, 255, 0.28);
+  --composer-action-ink: #E5ECF6;
+  --composer-action-ink-hover: #FFFFFF;
+  --composer-action-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --send-idle-bg: rgba(255, 255, 255, 0.11);
+  --send-idle-border: rgba(255, 255, 255, 0.17);
+  --send-idle-ink: #9EACC2;
+  --send-idle-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --glass-item-hover: rgba(255, 255, 255, 0.08);
+  --glass-subsurface: rgba(255, 255, 255, 0.06);
+  --glass-subsurface-strong: rgba(255, 255, 255, 0.10);
+  --glass-input-bg: rgba(14, 18, 28, 0.64);
+  --glass-input-focus-bg: rgba(18, 24, 38, 0.90);
+  --glass-btn-bg: rgba(255, 255, 255, 0.09);
+  --glass-btn-hover: rgba(255, 255, 255, 0.16);
+  --glass-table-head: rgba(255, 255, 255, 0.045);
+  --glass-row-hover: rgba(10, 132, 255, 0.11);
+  --glass-tint-blue: rgba(10, 132, 255, 0.20);
+  --glass-info-bg: rgba(10, 132, 255, 0.18);
+  --glass-info-ink: #8CC4FF;
+  --glass-info-border: rgba(10, 132, 255, 0.34);
+  --glass-success-bg: rgba(48, 209, 88, 0.17);
+  --glass-success-ink: #88F0A5;
+  --glass-success-border: rgba(48, 209, 88, 0.32);
+  --glass-warning-bg: rgba(255, 159, 10, 0.18);
+  --glass-warning-ink: #FFD085;
+  --glass-warning-border: rgba(255, 159, 10, 0.34);
+  --glass-danger-bg: rgba(255, 69, 58, 0.18);
+  --glass-danger-ink: #FFA19B;
+  --glass-danger-border: rgba(255, 69, 58, 0.34);
+  --glass-purple-bg: rgba(191, 90, 242, 0.18);
+  --glass-purple-ink: #DFAAFF;
+  --glass-purple-border: rgba(191, 90, 242, 0.34);
+}
+
+/* Base typography & canvas alignment when iOS 26 theme is active */
+:root[data-ui-theme="ios26"] {
+  font-family: var(--font-ios);
+  -webkit-font-smoothing: antialiased;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+:root[data-ui-theme="ios26"] body {
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-ios);
+  transition: background-color 0.45s var(--spring), color 0.35s ease;
+}
+
+/* ============================================================================
+ * Ambient iOS 26 Liquid Glass Backdrop
+ * ============================================================================ */
+.ambient-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform;
+  animation: ios26FloatOrb 18s ease-in-out infinite alternate;
+}
+
+.ambient-orb.orb-1 {
+  width: 520px;
+  height: 520px;
+  top: -140px;
+  left: 14%;
+  background: radial-gradient(circle, var(--orb-1) 0%, transparent 70%);
+}
+
+.ambient-orb.orb-2 {
+  width: 480px;
+  height: 480px;
+  bottom: -120px;
+  right: 12%;
+  background: radial-gradient(circle, var(--orb-2) 0%, transparent 70%);
+  animation-delay: -6s;
+}
+
+.ambient-orb.orb-3 {
+  width: 360px;
+  height: 360px;
+  top: 38%;
+  left: 55%;
+  background: radial-gradient(circle, var(--orb-3) 0%, transparent 72%);
+  animation-delay: -11s;
+}
+
+@keyframes ios26FloatOrb {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(28px, 22px, 0) scale(1.08); }
+}
+
+/* ============================================================================
+ * Core Liquid Glass Material Primitives
+ * ============================================================================ */
+.liquid-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  transition: transform 0.28s var(--spring), background-color 0.25s ease,
+    box-shadow 0.3s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.liquid-glass-strong {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(36px) saturate(210%);
+  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
+  transition: transform 0.28s var(--spring), background-color 0.25s ease,
+    box-shadow 0.3s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.glass-interactive {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glass-interactive:hover:not(:disabled) {
+  background: var(--glass-bg-hover);
+  transform: translateY(-1px);
+}
+
+.glass-interactive:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+/* ============================================================================
+ * Apple Intelligence Focus Halo on Composer
+ * ============================================================================ */
+.composer-shell {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  border-radius: 29px;
+  padding: 0;
+}
+
+.composer-shell::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 31px;
+  background: linear-gradient(
+    115deg,
+    rgba(56, 189, 248, 0.78),
+    rgba(10, 132, 255, 0.84),
+    rgba(168, 85, 247, 0.78),
+    rgba(244, 114, 182, 0.70),
+    rgba(56, 189, 248, 0.78)
+  );
+  background-size: 260% 260%;
+  opacity: 0;
+  filter: blur(10px);
+  transition: opacity 0.4s var(--spring);
+  z-index: -1;
+  pointer-events: none;
+  animation: ios26AiGlow 5s linear infinite;
+}
+
+.composer-shell.is-focused::before,
+.composer-shell:focus-within::before {
+  opacity: 0.56;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .composer-shell.is-focused::before,
+:root[data-ui-theme="ios26"][data-theme="dark"] .composer-shell:focus-within::before {
+  opacity: 0.72;
+}
+
+@keyframes ios26AiGlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ============================================================================
+ * iOS Blue Gradient Send Button
+ * ============================================================================ */
+.send-btn {
+  background: var(--send-idle-bg);
+  color: var(--send-idle-ink);
+  border: 1px solid var(--send-idle-border);
+  box-shadow: var(--send-idle-highlight);
+  transform: none;
+  transition: background-color 0.22s ease, border-color 0.22s ease,
+    color 0.22s ease, box-shadow 0.24s var(--spring), transform 0.18s var(--spring);
+}
+
+.send-btn.is-ready {
+  background: linear-gradient(180deg, #2894FF 0%, var(--ios-blue) 100%);
+  border-color: rgba(0, 98, 204, 0.24);
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px -4px rgba(0, 122, 255, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.send-btn.is-ready:hover:not(:disabled) {
+  background: linear-gradient(180deg, #3BA0FF 0%, var(--ios-blue-hover) 100%);
+  border-color: rgba(0, 86, 184, 0.30);
+  box-shadow: 0 8px 22px -4px rgba(0, 122, 255, 0.64),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  transform: none;
+}
+
+.send-btn.is-ready:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* ============================================================================
+ * Hero Title Gradient & Spatial App Lens Icon
+ * ============================================================================ */
+.hero-title {
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #0D1017 0%, #374151 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+:root[data-ui-theme="ios26"][data-theme="dark"] .hero-title {
+  background: linear-gradient(180deg, #FFFFFF 0%, rgba(226, 232, 240, 0.78) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ios-lens-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #0E1322;
+  box-shadow: 0 2px 8px rgba(10, 15, 31, 0.28),
+    0 0 0 0.5px rgba(255, 255, 255, 0.16);
+}
+
+.ios-lens-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0.8px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+.ios-lens-mark-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.ios-lens-mark--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.ios-lens-mark--lg {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  box-shadow: 0 8px 22px -6px rgba(47, 91, 255, 0.45),
+    0 2px 8px rgba(10, 15, 31, 0.34),
+    0 0 0 0.5px rgba(255, 255, 255, 0.20);
+}
+
+/* ============================================================================
+ * Popover & Sheet Animation
+ * ============================================================================ */
+.glass-pop {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.24s var(--spring), transform 0.28s var(--spring),
+    visibility 0s linear 0.24s;
+}
+
+.glass-pop.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.24s var(--spring), transform 0.28s var(--spring),
+    visibility 0s linear 0s;
+}
+
+/* ============================================================================
+ * Subtle iOS Spring Toggle Switch
+ * ============================================================================ */
+button.ios-switch {
+  width: 44px;
+  min-width: 44px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.28);
+  position: relative;
+  transition: background-color 0.28s var(--spring);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: none;
+  display: inline-block;
+}
+
+button.ios-switch:hover:not(:disabled) {
+  background: rgba(120, 120, 128, 0.36);
+}
+
+button.ios-switch.on,
+button.ios-switch[aria-checked="true"] {
+  background: #34C759;
+}
+
+button.ios-switch.on:hover:not(:disabled),
+button.ios-switch[aria-checked="true"]:hover:not(:disabled) {
+  background: #2FB952;
+}
+
+button.ios-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.28s var(--spring-bounce);
+}
+
+button.ios-switch.on::after,
+button.ios-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+
+/* ============================================================================
+ * Message Bubble Entrance & Floating Glass Toast
+ * ============================================================================ */
+@keyframes ios26FadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.msg-enter {
+  animation: ios26FadeSlideUp 0.34s var(--spring) forwards;
+}
+
+.ios-toast-anchor {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+}
+
+.ios-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--ios-green, #34C759);
+}
+
+.ios-toast-dot--info {
+  background: var(--ios-blue, #007AFF);
+}
+
+.ios-toast-dot--warning {
+  background: var(--ios-orange, #FF9500);
+}
+
+/* ============================================================================
+ * Shared Account & Preferences Popover Content (.ios-pref-panel)
+ * Shared between Xiaoying Butler (#af-settings-popover) and Classic Workspace
+ * (#header-account-menu & mobile drawer) so both stay 100% visually unified.
+ * ============================================================================ */
+.ios-pref-panel {
+  text-align: left;
+}
+
+.ios-pref-panel .af-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--af-rule, var(--line));
+}
+
+.ios-pref-panel .af-popover-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ios-pref-panel .af-popover-badge {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--af-tint, #e8f2ff);
+  color: var(--af-accent, #286ec5);
+}
+
+.ios-pref-panel .af-account-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: light-dark(rgba(15, 23, 42, 0.045), rgba(255, 255, 255, 0.06));
+  margin-bottom: 12px;
+}
+
+.ios-pref-panel .af-account-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  background: linear-gradient(150deg, #2894FF 0%, #007AFF 100%);
+  color: #FFFFFF;
+}
+
+.ios-pref-panel .af-account-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.ios-pref-panel .af-account-meta strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-pref-panel .af-account-meta span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--af-muted, var(--muted));
+}
+
+.ios-pref-panel .af-switch-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ios-pref-panel .af-switch-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ios-pref-panel .af-switch-label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.ios-pref-panel .af-switch-desc {
+  font-size: 11.5px;
+  color: var(--af-muted, var(--muted));
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.ios-pref-panel .af-popover-divider {
+  height: 1px;
+  background: var(--af-rule, var(--line));
+  margin: 12px 0;
+}
+
+.ios-pref-panel .af-preferences {
+  padding: 0 2px;
+}
+
+.ios-pref-panel .af-preferences label {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+}
+
+.ios-pref-panel .af-preferences label:last-of-type {
+  margin-bottom: 0;
+}
+
+.ios-pref-panel .af-preferences label > span {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.ios-pref-panel .af-preferences select {
+  display: block;
+  width: 100%;
+  margin-top: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+
+.ios-pref-panel .af-preferences small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.ios-pref-panel button.af-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: none;
+  background: light-dark(#fff0f1, #361b20);
+  color: light-dark(#c53030, #ff9a94);
+  border: 1px solid light-dark(#f5d0d5, #693039);
+}
+
+.ios-pref-panel button.af-logout-btn:hover:not(:disabled) {
+  background: light-dark(#ffe0e3, #4a2128);
+  color: light-dark(#b02222, #ffb4af);
+}
+
+.ios-pref-panel .af-logout-error {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: light-dark(#c53030, #ff9a94);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel {
+  color: var(--ink-primary);
+  font-family: var(--font-ios);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-popover-head {
+  border-bottom-color: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-popover-badge {
+  background: rgba(0, 122, 255, 0.14);
+  color: var(--ios-blue);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-account-strip {
+  background: var(--glass-subsurface);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-switch-desc,
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-account-meta span {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-popover-divider {
+  background: var(--divider);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-preferences--ios26 select {
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+  border-radius: 12px;
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-preferences--ios26 select:focus {
+  outline: none;
+  border-color: var(--ios-blue);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel .af-preferences--ios26 small {
+  color: var(--ink-tertiary);
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel button.af-logout-btn {
+  justify-content: center;
+  background: var(--glass-danger-bg);
+  color: var(--glass-danger-ink);
+  border: 1px solid var(--glass-danger-border);
+  border-radius: 14px;
+}
+
+:root[data-ui-theme="ios26"] .ios-pref-panel button.af-logout-btn:hover:not(:disabled) {
+  background: rgba(255, 59, 48, 0.18);
+  color: var(--glass-danger-ink);
+}
+
+/* ============================================================================
+ * Reduced Motion
+ * ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .composer-shell::before,
+  .msg-enter {
+    animation: none !important;
+  }
+  .liquid-glass,
+  .liquid-glass-strong,
+  .glass-pop,
+  button.ios-switch,
+  button.ios-switch::after,
+  .send-btn {
+    transition: none !important;
+  }
+}

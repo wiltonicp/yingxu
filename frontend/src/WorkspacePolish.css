@@ -1,3 +1,4 @@
+@layer polish {
 /* Shared workspace rhythm. Login and the approved records page stay independent. */
 .workspace-page:not(.workspace-page--records){--blue:#286ec5;--line:light-dark(#dfe7f0,#34506f);--muted:light-dark(#738297,#b4bfd0);min-width:0;line-height:1.65}
 .workspace-page:not(.workspace-page--records) :where(section,article,aside,form,fieldset,.page-title>div){min-width:0}
@@ -8,7 +9,7 @@
 .workspace-page:not(.workspace-page--records) .panel h2{font-size:17px;line-height:1.5;font-weight:600;margin-top:0;margin-bottom:12px}
 .workspace-page:not(.workspace-page--records) .panel h3{font-size:15px;line-height:1.6;font-weight:550}
 .workspace-page:not(.workspace-page--records) button{border-radius:10px;box-shadow:none;font-weight:500;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-.workspace-page:not(.workspace-page--records) button:not(.filter-chip):not(.metric-number):not(.icon-button):not(.review-stat):not(.tmdb-candidate):not(.catalog-category):not(.source-tab):not(.re0-result-card):not(.cast-scroll-arrow){line-height:1.4}
+.workspace-page:not(.workspace-page--records) button:not(.filter-chip):not(.metric-number):not(.icon-button):not(.review-stat):not(.tmdb-candidate):not(.re0-result-card):not(.cast-scroll-arrow){line-height:1.4}
 .workspace-page:not(.workspace-page--records) .primary,.workspace-page:not(.workspace-page--records) .button-link.primary{background:#286ec5;color:#fff;border-color:#286ec5;box-shadow:none}
 .workspace-page:not(.workspace-page--records) .primary:not(:disabled):hover{background:#225fae;border-color:#225fae;transform:none}
 .workspace-page:not(.workspace-page--records) :is(.button-soft,.re0-secondary){background:light-dark(#f2f6fb,#142131);color:light-dark(#557493,#b1c2d2);border-color:light-dark(#dfe7f2,#2f4c74)}
@@ -31,7 +32,7 @@
 .workspace-page:not(.workspace-page--records) :is(.notice,.error){border-radius:10px;padding:12px 15px;font-size:13px;line-height:1.8}
 .workspace-page:not(.workspace-page--records) .notice{background:light-dark(#f0f5fc,#142031);border-color:light-dark(#dce7f6,#254b7e);color:light-dark(#59779c,#b1c0d3)}
 .workspace-page:not(.workspace-page--records) .error{background:light-dark(#fff3f1,#301814);border-color:light-dark(#f0dbd7,#77382d);color:light-dark(#b65a51,#dbada9)}
-.workspace-page:not(.workspace-page--records) .settings-context{font-size:12px;color:light-dark(#8a98aa,#b4bfd0);margin-bottom:14px}
+
 .workspace-page:not(.workspace-page--records) .workspace-tabs{flex-wrap:nowrap;padding:5px;border-radius:13px;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;background:light-dark(#eaf0f8,#152334);border:1px solid light-dark(#e1e8f2,#314c72);margin-bottom:26px}
 .workspace-page:not(.workspace-page--records) .workspace-tabs a{flex:none;padding:9px 15px;border-radius:9px;font-size:13px;min-height:40px;display:inline-flex;align-items:center}
 .workspace-page:not(.workspace-page--records) .workspace-tabs a.active{background:light-dark(#fff,#191e24);color:light-dark(#286ec5,#99bdea);box-shadow:0 2px 7px #304d7010}
@@ -56,7 +57,7 @@
 .workspace-page:not(.workspace-page--records) .subscription-card-actions button{font-size:12px;min-height:34px;padding:6px 9px;border-radius:8px;white-space:nowrap;flex:1 1 auto}
 .workspace-page:not(.workspace-page--records) .resource-pipeline-actions{display:flex;flex-wrap:wrap;gap:8px}
 .workspace-page:not(.workspace-page--records) .resource-pipeline-actions button{white-space:nowrap;min-height:36px;border-radius:9px;font-size:12px}
-.workspace-page:not(.workspace-page--records) .daily-checkin{border-color:light-dark(#dfe7f0,#34506f)}.workspace-page:not(.workspace-page--records) .checkin-note{color:light-dark(#8793a4,#b4bfd0);font-size:12px}
+.workspace-page:not(.workspace-page--records) .daily-checkin{border-color:light-dark(#dfe7f0,#34506f)}
 .workspace-page:not(.workspace-page--records) .re0-auto-fields label{gap:14px}
 .workspace-page:not(.workspace-page--records) .runtime-status-panel .record{border-radius:12px;padding:16px}
 .workspace-page:not(.workspace-page--records) .log-stream{border-radius:14px}.workspace-page:not(.workspace-page--records) .log-entry{font-size:12px;line-height:1.8}
@@ -87,7 +88,7 @@
  .workspace-page:not(.workspace-page--records) .pagination{gap:8px;font-size:12px}.workspace-page:not(.workspace-page--records) .pagination button{min-height:44px;padding:9px 12px}
  .workspace-page:not(.workspace-page--records) .save-bar{align-items:stretch;gap:10px}.workspace-page:not(.workspace-page--records) .save-bar>span{flex-basis:100%;font-size:12px}
  .workspace-page:not(.workspace-page--records) .re0-auto-fields label{grid-template-columns:minmax(0,1fr) 88px}.workspace-page:not(.workspace-page--records) .re0-auto-fields input[type=number]{width:88px}
- .workspace-page:not(.workspace-page--records) :is(.overview-stats,.overview-grid,.review-dashboard){min-width:0}
+ 
  .workspace-page:not(.workspace-page--records) .overview-review{flex-wrap:wrap;gap:12px;padding:16px}.workspace-page:not(.workspace-page--records) .overview-review>.button-link{min-height:44px;display:inline-flex;align-items:center;padding:9px 12px;border-radius:10px}
  .workspace-page:not(.workspace-page--records) .log-entry{grid-template-columns:minmax(0,1fr);gap:4px}.workspace-page:not(.workspace-page--records) .log-entry pre{white-space:pre-wrap;overflow-wrap:anywhere}
  .app-shell--mobile dialog:not(.processing-record-dialog) .dialog-head,.app-shell--mobile dialog:not(.processing-record-dialog) .dialog-body{padding:18px}.app-shell--mobile dialog:not(.processing-record-dialog) .dialog-foot{padding:14px 18px}.app-shell--mobile dialog:not(.processing-record-dialog) .dialog-foot button{min-height:44px}.app-shell--mobile dialog:not(.processing-record-dialog) .dialog-head .icon-button{min-height:44px;min-width:44px}
@@ -95,9 +96,9 @@
 @media(prefers-reduced-motion:reduce){.workspace-page:not(.workspace-page--records) button{transition:none}}
 
 @media(max-width:760px){
- .workspace-page[data-page="overview"] .overview-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
- .workspace-page[data-page="overview"] .overview-stats>a:last-child{grid-column:1/-1;border-right:0}
- .workspace-page[data-page="overview"] .overview-stats>a:nth-child(2n){border-right:0}
+ 
+ 
+ 
  .workspace-page:is([data-page="jobs"],[data-page="users"]) .data-table{border:0;border-radius:0;background:transparent;overflow:visible}
  .workspace-page:is([data-page="jobs"],[data-page="users"]) .data-table :is(table,tbody){display:block;width:100%;min-width:0}
  .workspace-page:is([data-page="jobs"],[data-page="users"]) .data-table thead{display:none}
@@ -197,3 +198,4 @@ button .inline-loading{white-space:nowrap}button .inline-loading .loading-label{
 
 .workspace-page .access-origin-note{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
 .workspace-page .access-origin-note code{display:inline-block;max-width:100%;padding:3px 8px;border:1px solid light-dark(#e1e8f2,#314c72);border-radius:6px;background:light-dark(#f3f7fc,#142030);color:light-dark(#60778f,#b4bfd0);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+}

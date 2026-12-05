@@ -1,6 +1,6 @@
 import type {Subscription} from './api';
 import {Link} from 'react-router-dom';
-import {MediaPoster} from './SubscriptionPages';
+import {MediaPoster} from './MediaPoster';
 import {StatusBadge} from './StatusBadge';
 
 export type LatestMedia={emby_id:string;title:string;year:string;media_type:'movie'|'tv';poster_url:string};

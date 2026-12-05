@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from './api';
 import {Loading} from './Loading';
+import {IosSwitch,useToast} from './themes/LiquidGlassPrimitives';
 import {Eye,EyeOff,X} from 'lucide-react';
 
 const endpoint='/settings/plugins/ai-recognition';
@@ -36,7 +37,7 @@ export function AiRecognitionSettings({close}:{close:()=>void}){
 }
 
 function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;setBusy:(value:Busy)=>void;close:()=>void}){
- const cache=useQueryClient();
+ const cache=useQueryClient(),showToast=useToast();
  const [enabled,setEnabled]=useState(config.enabled);
  const [url,setUrl]=useState(config.api_url);
  const [prompt,setPrompt]=useState(config.prompt);
@@ -69,10 +70,14 @@ function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;se
     if(mode==='models'){
      setModels(result.models);
      setFeedback({ok:true,text:result.models.length?'已获取 '+result.models.length+' 个模型，请从下拉列表选择。':'服务返回了空模型列表，仍可手动输入模型 ID。'});
+    }else{
+     showToast(`AI 连接正常 · 耗时 ${result.elapsed_ms} ms`,'success');
     }
    }else{
     const saved=await api<Config>(endpoint,'PUT',{...connection,enabled,prompt,scopes});
     cache.setQueryData([endpoint],saved);
+    void cache.invalidateQueries({queryKey:['overview']});
+    showToast('AI 识别配置已保存','success');
     close();
    }
   }catch(error){setFeedback({ok:false,text:(error as Error).message});}
@@ -81,7 +86,7 @@ function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;se
  return <form onSubmit={submit} onChange={()=>setFeedback(null)}><div className="dialog-body">
   <p className="muted">支持 OpenAI 兼容接口。连接测试仅查询模型，不生成内容或保存配置。</p>
   <fieldset disabled={!!busy}>
-   <label className="switch-row"><span><b>启用 AI 识别</b><small>自动整理常规识别未通过时，按下方范围调用 AI 辅助识别。</small></span><input type="checkbox" role="switch" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/></label>
+   <div className="switch-row"><span><b>启用 AI 识别</b><small>自动整理常规识别未通过时，按下方范围调用 AI 辅助识别。</small></span><IosSwitch ariaLabel="启用 AI 识别" checked={enabled} disabled={!!busy} onChange={setEnabled}/></div>
    <div className="ai-recognition-grid"><div className="ai-recognition-field"><label htmlFor="ai-recognition-api-url">API URL</label><input id="ai-recognition-api-url" aria-describedby="ai-recognition-url-help" type="url" required maxLength={1000} value={url} onChange={event=>{setUrl(event.target.value);clearConnection();}} placeholder="https://api.example.com/v1" autoComplete="off" spellCheck={false}/><small id="ai-recognition-url-help" className="muted">填写公网 HTTPS 基础地址，包含服务要求的版本路径，不带 /models。</small></div>
    <div className="ai-recognition-field"><label htmlFor="ai-recognition-api-key">API Key</label><div className="ai-recognition-key"><input id="ai-recognition-api-key" type={showKey?"text":"password"} maxLength={512} value={key} onChange={event=>{setKey(event.target.value);clearConnection();}} autoComplete="new-password" placeholder={config.api_key_configured&&url===config.api_url?'已保存，留空继续使用':'请输入此地址对应的 API Key'}/><button type="button" className="icon-button" aria-label={showKey?'隐藏 API Key':'显示 API Key'} disabled={!key} onClick={()=>setShowKey(!showKey)}>{showKey?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></div></div>
    <div className="ai-recognition-field ai-recognition-model"><label htmlFor="ai-recognition-model">自定义模型 ID</label>
@@ -97,16 +102,15 @@ function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;se
   </fieldset>
   <fieldset disabled={!!busy}>
    <legend>使用范围</legend>
-   <div className="ai-recognition-grid ai-recognition-scopes">{scopeOptions.map(([id,label])=><label key={id} className="switch-row"><span>{label}</span><input type="checkbox" checked={scopes.includes(id)} onChange={event=>setScopes(event.target.checked?[...scopes,id]:scopes.filter(scope=>scope!==id))}/></label>)}</div>
+   <div className="ai-recognition-grid ai-recognition-scopes">{scopeOptions.map(([id,label])=><div key={id} className="switch-row"><span><b>{label}</b></span><IosSwitch ariaLabel={'启用 '+label} checked={scopes.includes(id)} disabled={!!busy} onChange={next=>setScopes(next?[...scopes,id]:scopes.filter(scope=>scope!==id))}/></div>)}</div>
    <small className="muted">只在选定范围内补充识别线索；不选则不调用 AI。</small>
   </fieldset>
   {feedback&&<p className={feedback.ok?'':'error'} role={feedback.ok?'status':'alert'}>{feedback.text}</p>}
   </div><div className="dialog-foot">
    {latency!==null&&<span className="ai-recognition-connected" role="status">状态：AI 连接正常 · 耗时 {latency} ms</span>}
    <button type="button" disabled={!!busy} onClick={close}>关闭</button>
-   <button className="primary" type="submit" value="save" disabled={!!busy}>{busy==='save'?'保存中…':'保存配置'}</button>
    <button type="submit" value="test" disabled={!!busy}>{busy==='test'?'测试中…':'测试连接'}</button>
+   <button className="primary" type="submit" value="save" disabled={!!busy}>{busy==='save'?'保存中…':'保存配置'}</button>
   </div>
-
  </form>;
 }

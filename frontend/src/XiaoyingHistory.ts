@@ -2,8 +2,8 @@ import type {Media} from './api';
 import {isEmbyId,tmdbPoster,type PosterRecord} from './XiaoyingSubscriptions';
 
 export type Resource={source:string;title:string;size:number|string|null;specs:string[];points:number;target?:string|null;action?:string|null};
-export type Result={state:string;message:string;media?:Media;items?:Media[];resources?:Resource[];context?:string;action?:string;subscribe?:string;missing?:string[];sources?:Record<string,string>;playback?:{path:string;url?:string};needsRecheck?:boolean};
-export type Ack={state:string;action?:string;message?:string;job_id?:number;id?:number;status?:string};
+export type Result={state:string;message:string;media?:Media;items?:Media[];resources?:Resource[];context?:string;action?:string;subscribe?:string;subscribe_quality?:string|null;missing?:string[];sources?:Record<string,string>;playback?:{path:string;url?:string};needsRecheck?:boolean};
+export type Ack={state:string;action?:string;message?:string;job_id?:number;id?:number;status?:string;quality?:string};
 export type RecordPanel='subscriptions'|'latest';
 export type Reply={kind:'waiting';message:string}|{kind:'result';result:Result}|{kind:'error';message:string}|{kind:'receipt';ack:Ack;display?:string}|{kind:'records';panel:RecordPanel;items:PosterRecord[]};
 export type Turn={id:number;user?:string;reply:Reply;selected?:number;restored?:true};

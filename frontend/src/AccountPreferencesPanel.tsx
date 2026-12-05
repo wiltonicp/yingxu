@@ -1,7 +1,12 @@
-import {LogOut} from 'lucide-react';
+import {ChevronRight, LogOut, ShieldCheck} from 'lucide-react';
 import {useColorMode} from './Theme';
 import {IosSwitch} from './themes/LiquidGlassPrimitives';
 import {XiaoyingPreferences} from './XiaoyingPreferences';
+
+export interface ReadinessMenuBadge {
+  label: string;
+  tone: 'ready' | 'pending' | 'loading';
+}
 
 export interface AccountPreferencesPanelProps {
   account: number;
@@ -14,6 +19,8 @@ export interface AccountPreferencesPanelProps {
   onLogout: () => void;
   onPreferencesChange?: () => void;
   onToggleDark?: (nextDark: boolean) => void;
+  onOpenReadiness?: () => void;
+  readinessBadge?: ReadinessMenuBadge;
 }
 
 export function AccountPreferencesPanel({
@@ -27,6 +34,8 @@ export function AccountPreferencesPanel({
   onLogout,
   onPreferencesChange,
   onToggleDark,
+  onOpenReadiness,
+  readinessBadge,
 }: AccountPreferencesPanelProps) {
   const {resolvedDark, setMode} = useColorMode();
   const displayName = username || '当前账号';
@@ -51,6 +60,30 @@ export function AccountPreferencesPanel({
           <span>{admin ? '超级管理员' : '普通用户'}</span>
         </div>
       </div>
+
+      {admin && onOpenReadiness && (
+        <>
+          <button
+            type="button"
+            className="af-menu-action-item af-readiness-entry"
+            onClick={onOpenReadiness}
+          >
+            <span className="af-menu-action-icon" data-tone={readinessBadge?.tone || 'loading'} aria-hidden="true">
+              <ShieldCheck size={16} />
+            </span>
+            <span className="af-menu-action-copy">
+              <span className="af-switch-label">系统就绪检查</span>
+            </span>
+            {readinessBadge && (
+              <span className="af-readiness-badge" data-tone={readinessBadge.tone}>
+                {readinessBadge.label}
+              </span>
+            )}
+            <ChevronRight size={14} className="af-menu-action-chevron" aria-hidden="true" />
+          </button>
+          <div className="af-popover-divider" />
+        </>
+      )}
 
       <div className="af-switch-group">
         <div className="af-switch-item">

@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent} from 'react';
 import {Link} from 'react-router-dom';
-import {useQuery} from '@tanstack/react-query';
+import {useQuery, useQueryClient} from '@tanstack/react-query';
 import {
   Bookmark,
   Check,
@@ -22,8 +22,9 @@ import {
   X,
 } from 'lucide-react';
 import {useColorMode} from './Theme';
-import {AmbientStage, BrandLensMark, GlassToast, useGlassToast} from './themes/LiquidGlassPrimitives';
+import {AmbientStage, BrandLensMark, useConfirm, useToast} from './themes/LiquidGlassPrimitives';
 import {AccountPreferencesPanel} from './AccountPreferencesPanel';
+import {NotificationCenter} from './NotificationCenter';
 import {api, type Media, type MediaRequest, type Subscription} from './api';
 import './AiFindPage.css';
 import {XiaoyingPosterRecords, latestRecords, subscriptionRecords, type LatestMedia, type PosterRecord} from './XiaoyingSubscriptions';
@@ -124,6 +125,10 @@ function searchError(error: unknown) {
     '该序号不在候选中': '这个序号不在候选清单里。请选一个现有序号。',
     '请只输入片名和筛选条件，不要输入链接或凭证': '请不要在对话里发链接或凭证；找片时只要告诉小映片名和筛选条件。',
     '小映还没启用，或模型还没配置好。请联系管理员。': detail,
+    '小映管家尚未启用（服务端环境变量 YINGXU_AI_FIND_ENABLED 未开启）。': detail,
+    '小映管家尚未启用，请联系管理员开启。': detail,
+    'AI 模型尚未配置，请前往「插件 → AI 识别」完成模型配置。': detail,
+    '小映的 AI 模型尚未配置好，请联系管理员。': detail,
     '小映这次没能理解你的消息。请稍后重试；如果一直这样，请联系管理员检查模型。': detail,
   };
   return Object.hasOwn(known, detail) ? known[detail] : '小映暂时没查到结果。请稍后重试；如果一直这样，请联系管理员。';
@@ -132,7 +137,11 @@ function searchError(error: unknown) {
 function receiptMessage(ack: Ack) {
   if (ack.state === 'accepted') {
     if (ack.action === 'request') return ack.status === 'pending' || !ack.status ? '申请已送审，等管理员处理；这不代表已经入库。' : '申请已登记，请到任务进度查看审核状态。';
-    if (ack.action === 'subscribe') return '订阅已提交，可以在「我的订阅」看进展，还没确认入库。';
+    if (ack.action === 'subscribe') {
+      return ack.quality
+        ? `已按 ${ack.quality} 画质提交订阅，可以在「我的订阅」看进展，还没确认入库。`
+        : '订阅已提交，可以在「我的订阅」看进展，还没确认入库。';
+    }
     if (ack.action === 'TG 档案' || ack.action === 'RE0') return '转存任务已提交。转存、整理和播放状态还要分别核对。';
     return '小映收到了回执，请到任务进度核对提交状态。';
   }
@@ -303,33 +312,86 @@ function ReadPanel({
   onClose: () => void;
   onAskTitle: (title: string) => void;
 }) {
+  const cache = useQueryClient();
+  const askConfirm = useConfirm();
+  const showToast = useToast();
+  const [reviewBusyId, setReviewBusyId] = useState<number | null>(null);
+  const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+
   const subscriptions = useQuery({
-    queryKey: ['ai-find', account, admin, 'subscriptions'],
+    queryKey: ['subscriptions'],
     queryFn: () => api<Subscription[]>('/subscriptions'),
     enabled: panel === 'subscriptions',
   });
   const latest = useQuery({
-    queryKey: ['ai-find', account, admin, 'latest'],
+    queryKey: ['library-latest-xiaoying', account],
     queryFn: () => api<{items: LatestMedia[]}>('/library/latest?view=xiaoying'),
     enabled: panel === 'latest',
   });
   const tasks = useQuery({
-    queryKey: ['ai-find', account, admin, 'tasks'],
+    queryKey: ['ai-find-tasks', account],
     queryFn: () => api<{items: Task[]}>('/ai-find/tasks'),
     enabled: panel === 'tasks',
     refetchInterval: panel === 'tasks' ? 5000 : false,
   });
   const ranking = useQuery({
-    queryKey: ['ai-find', account, 'ranking'],
+    queryKey: ['catalog-feed', 'xiaoying-ranking'],
     queryFn: () => api<{items: RankingItem[]}>('/catalog/browse?source=tmdb&category=all&sort=popular&page=1'),
     enabled: panel === 'ranking',
     staleTime: 5 * 60 * 1000,
   });
   const reviews = useQuery({
-    queryKey: ['ai-find', account, admin, 'reviews'],
+    queryKey: ['requests'],
     queryFn: () => api<MediaRequest[]>('/requests'),
     enabled: panel === 'reviews' && admin,
   });
+
+  async function handleApproveReview(req: MediaRequest) {
+    const ok = await askConfirm({
+      title: '通过订阅申请？',
+      description: `确认批准 ${req.user} 对《${req.media.title}》的订阅申请？通过后将自动加入追踪队列。`,
+      confirmLabel: '确认通过',
+    });
+    if (!ok) return;
+    setReviewBusyId(req.id);
+    try {
+      await api('/requests/' + req.id + '/decision', 'POST', {action: 'approve'});
+      showToast(`已批准《${req.media.title}》的订阅申请`, 'success');
+      await Promise.all([
+        cache.invalidateQueries({queryKey: ['requests']}),
+        cache.invalidateQueries({queryKey: ['subscriptions']}),
+        cache.invalidateQueries({queryKey: ['overview']}),
+      ]);
+    } catch (e) {
+      showToast((e as Error).message || '审批失败，请稍后重试', 'error');
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleRejectReview(req: MediaRequest) {
+    const reason = rejectReason.trim();
+    if (!reason) {
+      showToast('请填写拒绝原因', 'warning');
+      return;
+    }
+    setReviewBusyId(req.id);
+    try {
+      await api('/requests/' + req.id + '/decision', 'POST', {action: 'reject', reason});
+      setRejectingId(null);
+      setRejectReason('');
+      showToast(`已拒绝《${req.media.title}》的申请`, 'info');
+      await Promise.all([
+        cache.invalidateQueries({queryKey: ['requests']}),
+        cache.invalidateQueries({queryKey: ['overview']}),
+      ]);
+    } catch (e) {
+      showToast((e as Error).message || '拒绝申请失败，请稍后重试', 'error');
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
 
   const query = {subscriptions, latest, tasks, ranking, reviews}[panel];
   const posterPanel = panel === 'subscriptions' || panel === 'latest';
@@ -404,9 +466,15 @@ function ReadPanel({
                         {x.job_id && admin && (
                           <>
                             {' · '}
-                            <Link to={x.state === 'organize_failed' ? '/processing-records' : '/jobs'}>
+                            <Link to={`/jobs?job=${x.job_id}`}>
                               查看任务详情
                             </Link>
+                            {x.state === 'organize_failed' && (
+                              <>
+                                {' · '}
+                                <Link to="/processing-records">查看整理记录</Link>
+                              </>
+                            )}
                           </>
                         )}
                       </small>
@@ -474,27 +542,80 @@ function ReadPanel({
         )
       ) : pendingReviews.length ? (
         <ul className="af-panel-list af-review-list">
-          {pendingReviews.map(x => (
-            <li key={x.id} className="af-review-item">
-              <div className="af-task-row">
-                <div className="af-task-copy">
-                  <strong>{x.media.title}</strong>
-                  <small>
-                    申请人：{x.user}
-                    {x.reason ? ` · ${x.reason}` : ''}
-                    {' · '}
-                    <Link to="/requests">前往审核</Link>
-                  </small>
+          {pendingReviews.map(x => {
+            const isBusy = reviewBusyId === x.id;
+            const isRejecting = rejectingId === x.id;
+            return (
+              <li key={x.id} className="af-review-item">
+                <div className="af-task-row">
+                  <div className="af-task-copy">
+                    <strong>{x.media.title}</strong>
+                    <small>
+                      申请人：{x.user}
+                      {x.reason ? ` · ${x.reason}` : ''}
+                      {' · '}
+                      <Link to="/requests">审核页</Link>
+                    </small>
+                  </div>
+                  <div className="af-review-actions">
+                    <button
+                      type="button"
+                      className="af-review-approve"
+                      disabled={isBusy}
+                      onClick={() => void handleApproveReview(x)}
+                    >
+                      {isBusy ? '处理中…' : '通过'}
+                    </button>
+                    <button
+                      type="button"
+                      className="af-review-reject"
+                      disabled={isBusy}
+                      onClick={() => {
+                        setRejectingId(isRejecting ? null : x.id);
+                        setRejectReason('');
+                      }}
+                    >
+                      {isRejecting ? '取消' : '拒绝'}
+                    </button>
+                  </div>
                 </div>
-                <span
-                  className="af-stage-badge"
-                  style={{background: '#AF52DE1F', color: '#AF52DE'}}
-                >
-                  待审核
-                </span>
-              </div>
-            </li>
-          ))}
+                {isRejecting && (
+                  <div className="af-review-reject-box">
+                    <div className="af-review-presets">
+                      {['暂不收录', '已有馆藏资源', '画质条件不符'].map(preset => (
+                        <button
+                          key={preset}
+                          type="button"
+                          className="af-review-preset-chip"
+                          onClick={() => setRejectReason(preset)}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="af-review-reject-row">
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={rejectReason}
+                        onChange={e => setRejectReason(e.target.value)}
+                        placeholder="请输入拒绝原因（必填）"
+                        aria-label="拒绝原因"
+                      />
+                      <button
+                        type="button"
+                        className="af-review-reject-submit"
+                        disabled={isBusy || !rejectReason.trim()}
+                        onClick={() => void handleRejectReview(x)}
+                      >
+                        确认拒绝
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="af-empty-copy">小映暂时没看到相关记录。</p>
@@ -523,7 +644,8 @@ export default function AiFindPage({
   logoutFailed: boolean;
 }) {
   const {resolvedDark, setMode} = useColorMode();
-  const {toast, showToast} = useGlassToast();
+  const showToast = useToast();
+  const cache = useQueryClient();
 
   const [initial] = useState(() =>
     readXiaoyingPreferences(account).retention === 'off' ? undefined : readXiaoyingHistory(account, admin)
@@ -539,6 +661,7 @@ export default function AiFindPage({
   const [slashForced, setSlashForced] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notifCloseSignal, setNotifCloseSignal] = useState(0);
   const [index, setIndex] = useState(0);
   const [commandError, setCommandError] = useState('');
   const [running, setRunning] = useState(false);
@@ -782,7 +905,7 @@ export default function AiFindPage({
     }
   }
 
-  async function confirm(turnId: number, token: string, message: string) {
+  async function confirmAction(turnId: number, token: string, message: string) {
     if (
       inFlight.current ||
       turnId !== latestConversation?.id ||
@@ -793,7 +916,27 @@ export default function AiFindPage({
     }
     const id = append(message);
     try {
-      replace(id, {kind: 'receipt', ack: await api<Ack>('/ai-find/confirm', 'POST', {token, confirmed: true})});
+      const ack = await api<Ack>('/ai-find/confirm', 'POST', {token, confirmed: true});
+      replace(id, {kind: 'receipt', ack});
+      if (ack.state === 'accepted') {
+        showToast(
+          ack.action === 'subscribe'
+            ? ack.quality
+              ? `已按 ${ack.quality} 提交订阅`
+              : '已提交订阅'
+            : ack.action === 'request'
+              ? '申请已送审'
+              : '转存任务已提交',
+          'success'
+        );
+        void Promise.all([
+          cache.invalidateQueries({queryKey: ['subscriptions']}),
+          cache.invalidateQueries({queryKey: ['requests']}),
+          cache.invalidateQueries({queryKey: ['jobs']}),
+          cache.invalidateQueries({queryKey: ['overview']}),
+          cache.invalidateQueries({queryKey: ['ai-find-tasks']}),
+        ]);
+      }
     } catch {
       replace(id, {kind: 'receipt', ack: {state: 'needs_check', message: '小映还没收到回执。请先看任务进度，避免重复提交。'}});
     } finally {
@@ -935,6 +1078,13 @@ export default function AiFindPage({
             {resolvedDark ? <Sun size={18} strokeWidth={1.9} aria-hidden="true" /> : <Moon size={17} strokeWidth={1.9} aria-hidden="true" />}
           </button>
 
+          <NotificationCenter
+            admin={admin}
+            variant="xiaoying"
+            onBeforeOpen={() => setSettingsOpen(false)}
+            closeSignal={notifCloseSignal}
+          />
+
           <button
             type="button"
             className="af-settings-trigger af-icon-pill liquid-glass glass-interactive"
@@ -942,7 +1092,12 @@ export default function AiFindPage({
             title="偏好设置"
             aria-expanded={settingsOpen}
             aria-controls="af-settings-popover"
-            onClick={() => setSettingsOpen(v => !v)}
+            onClick={() => {
+              setSettingsOpen(v => {
+                if (!v) setNotifCloseSignal(s => s + 1);
+                return !v;
+              });
+            }}
           >
             <Settings size={18} strokeWidth={1.85} aria-hidden="true" />
           </button>
@@ -1021,9 +1176,14 @@ export default function AiFindPage({
                       )}
 
                       {reply.kind === 'error' && (
-                        <p className="af-error" role={active ? 'alert' : undefined}>
-                          {reply.message}
-                        </p>
+                        <div className="af-error" role={active ? 'alert' : undefined}>
+                          <p>{reply.message}</p>
+                          {admin && /AI\s*(?:模型|识别)|检查模型/.test(reply.message) && (
+                            <Link className="af-inline-link" to="/plugins/ai-recognition">
+                              前往 AI 插件配置 →
+                            </Link>
+                          )}
+                        </div>
                       )}
 
                       {reply.kind === 'records' && (
@@ -1142,13 +1302,13 @@ export default function AiFindPage({
                                           className="af-primary"
                                           type="button"
                                           disabled={!actionable || busy}
-                                          onClick={() => void confirm(turn.id, r.action!, '小映正在提交转存任务…')}
+                                          onClick={() => void confirmAction(turn.id, r.action!, '小映正在提交转存任务…')}
                                         >
-                                          确认转存（{r.points} 积分）
+                                          {r.source === 'RE0' ? `确认转存（${r.points} 积分）` : '确认转存（本地档案）'}
                                         </button>
                                       ) : (
                                         <>
-                                          <strong>{r.points} 积分</strong>
+                                          <strong>{r.source === 'RE0' ? `${r.points} 积分` : '本地档案'}</strong>
                                           {!turn.restored && <small>请先在经典设置中检查整理目录和转存授权。</small>}
                                         </>
                                       )}
@@ -1171,9 +1331,19 @@ export default function AiFindPage({
                                     className="af-secondary"
                                     type="button"
                                     disabled={!actionable || busy}
-                                    onClick={() => void confirm(turn.id, result.subscribe!, '小映正在提交订阅…')}
+                                    onClick={() =>
+                                      void confirmAction(
+                                        turn.id,
+                                        result.subscribe!,
+                                        result.subscribe_quality
+                                          ? `小映正在按 ${result.subscribe_quality} 提交订阅…`
+                                          : '小映正在提交订阅…'
+                                      )
+                                    }
                                   >
-                                    确认按经典策略订阅整部
+                                    {result.subscribe_quality
+                                      ? `确认按 ${result.subscribe_quality} 订阅整部`
+                                      : '确认按经典策略订阅整部'}
                                   </button>
                                 )}
                                 {result.state === 'request' && result.action && (
@@ -1181,7 +1351,7 @@ export default function AiFindPage({
                                     className="af-primary"
                                     type="button"
                                     disabled={!actionable || busy}
-                                    onClick={() => void confirm(turn.id, result.action!, '小映正在把申请送审…')}
+                                    onClick={() => void confirmAction(turn.id, result.action!, '小映正在把申请送审…')}
                                   >
                                     确认提交审核申请
                                   </button>
@@ -1342,8 +1512,6 @@ export default function AiFindPage({
           </>
         )}
       </div>
-
-      <GlassToast text={toast.text} open={toast.open} tone={toast.tone} />
     </main>
   );
 }

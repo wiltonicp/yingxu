@@ -1,3 +1,4 @@
+@layer components {
 /* ============================================================================
  * Xiaoying Butler Page Styles
  * Supports both:
@@ -30,7 +31,7 @@
   padding: 0 var(--af-safe-right) 0 var(--af-safe-left);
   color: var(--af-ink);
   background: var(--af-bg);
-  font-family: var(--font-ios, "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif);
+  font-family: var(--font-ios);
   overflow-wrap: anywhere;
   overflow-x: clip;
 }
@@ -1311,7 +1312,6 @@
   color: var(--ink-primary);
   background: var(--glass-bg-popover);
   backdrop-filter: blur(42px) saturate(210%);
-  -webkit-backdrop-filter: blur(42px) saturate(210%);
 }
 
 .af-shell--ios26 .af-popover-head {
@@ -1549,7 +1549,6 @@
   padding: 8px;
   background: var(--glass-bg-popover);
   backdrop-filter: blur(42px) saturate(210%);
-  -webkit-backdrop-filter: blur(42px) saturate(210%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
 }
@@ -1788,7 +1787,6 @@
   color: var(--glass-danger-ink);
   border: 1px solid var(--glass-danger-border);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 /* Active fixed composer backdrop fade in iOS 26 mode */
@@ -1962,4 +1960,115 @@
   .af-waiting-spinner {
     animation: none;
   }
+}
+
+
+.af-error p {
+  margin: 0;
+}
+
+.af-error .af-inline-link {
+  display: inline-flex;
+  margin-top: 8px;
+}
+
+
+/* Stage 2: Xiaoying Inline Review Actions */
+.af-review-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.af-review-approve,
+.af-review-reject {
+  padding: 5px 11px;
+  min-height: 30px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.af-review-approve {
+  background: var(--glass-success-bg, rgba(52, 199, 89, 0.14));
+  border-color: var(--glass-success-border, rgba(52, 199, 89, 0.3));
+  color: var(--glass-success-ink, #147A38);
+}
+
+.af-review-reject {
+  background: var(--glass-danger-bg, rgba(255, 59, 48, 0.12));
+  border-color: var(--glass-danger-border, rgba(255, 59, 48, 0.28));
+  color: var(--glass-danger-ink, #C92A2A);
+}
+
+.af-review-approve:disabled,
+.af-review-reject:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.af-review-reject-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--divider, rgba(15, 23, 42, 0.1));
+  display: grid;
+  gap: 8px;
+}
+
+.af-review-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.af-review-preset-chip {
+  padding: 3px 9px;
+  min-height: 26px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--glass-subsurface, rgba(15, 23, 42, 0.05));
+  border: 1px solid var(--divider, rgba(15, 23, 42, 0.1));
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.af-review-reject-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.af-review-reject-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--glass-input-bg);
+  border: 1px solid var(--divider);
+  color: var(--ink-primary);
+}
+
+.af-review-reject-submit {
+  padding: 6px 12px;
+  min-height: 34px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #FF3B30;
+  color: #FFFFFF;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.af-review-reject-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 }

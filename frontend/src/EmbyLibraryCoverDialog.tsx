@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {Check,X} from 'lucide-react';
+import {IosSwitch} from './themes/LiquidGlassPrimitives';
 import {api} from './api';
 import {Loading} from './Loading';
 import './embyCover.css';
@@ -161,14 +162,14 @@ export function EmbyLibraryCoverDialog({close}:{close:()=>void}){
      
     </fieldset>
     <section className="emby-cover-english">
-     <label className="switch-row"><span><b>显示英文副标题</b></span><input type="checkbox" role="switch" disabled={!!busy} checked={config.english_enabled} onChange={event=>edit({...config,english_enabled:event.target.checked})}/></label>
+     <div className="switch-row"><span><b>显示英文副标题</b></span><IosSwitch ariaLabel="显示英文副标题" disabled={!!busy} checked={config.english_enabled} onChange={next=>edit({...config,english_enabled:next})}/></div>
      {config.english_enabled&&<details><summary>自定义各库英文名</summary><div className="emby-cover-library-grid">
       {folders.filter(folder=>config.libraries.includes(folder.id)).map(folder=><label className="emby-cover-english-field" key={folder.id}>{folder.name}<input type="text" disabled={!!busy} maxLength={100} value={config.english_titles[folder.id]??''} placeholder={defaultEnglish(folder.name)||'未匹配，留空则不显示'} onChange={event=>edit({...config,english_titles:{...config.english_titles,[folder.id]:event.target.value}})}/></label>)}
      </div></details>}
     </section>
     {!folders.length&&<p className="muted">Emby 未返回媒体库。</p>}
     <section className="emby-cover-schedule">
-     <label className="switch-row"><span><b>定时更新</b></span><input type="checkbox" role="switch" disabled={!!busy} checked={config.schedule_enabled} onChange={event=>edit({...config,schedule_enabled:event.target.checked})}/></label>
+     <div className="switch-row"><span><b>定时更新</b></span><IosSwitch ariaLabel="定时更新媒体库封面" disabled={!!busy} checked={config.schedule_enabled} onChange={next=>edit({...config,schedule_enabled:next})}/></div>
      <div className="emby-cover-schedule-value"><span>更新策略</span><code>{config.update_cron}</code><small>每小时整点</small></div>
     </section>
     </div>}

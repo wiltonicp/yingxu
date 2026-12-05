@@ -1,3 +1,4 @@
+@layer polish {
 :root{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 .workspace-header-actions{display:flex;align-items:center;gap:12px}
@@ -22,14 +23,12 @@
 .header-location,.header-account{display:flex;align-items:center;gap:10px;min-width:0}
 .header-location-group{color:var(--muted);white-space:nowrap}
 .header-location-group>span{margin-inline-start:5px;opacity:.65}
-.header-account-copy{min-width:0}
-.header-account-copy b{display:block;max-width:11rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.header-account-copy small{margin:0;font-size:11px}
+
 .header-account .sidebar-avatar{flex:none}
-.app-shell--mobile :is(.header-location-group,.header-account-copy small,.header-account .sidebar-logout){display:none}
+
 @media(max-width:760px){
- .header-location-group,.header-account-copy small,.header-account .sidebar-logout{display:none}
- .header-account-copy b{max-width:34vw}
+ .header-location-group{display:none}
+ 
 }
 
 .header-theme-icon,.header-account-trigger{border:0;background:transparent;box-shadow:none}
@@ -53,7 +52,7 @@
  padding:8px;border:1px solid var(--line);border-radius:14px;
  background:light-dark(#fff,#192432);color:inherit;box-shadow:0 12px 32px #0b172533;
 }
-.header-account-role{padding:6px 10px;color:var(--muted);font-size:12px}
+
 .header-account-menu button{width:100%;justify-content:flex-start;border:0;border-radius:8px;background:transparent;padding:6px 10px}
 .header-account-menu button:hover{background:light-dark(#e6eef8,#20344b)}
 
@@ -73,13 +72,7 @@
 .header-theme-options{display:grid;grid-template-columns:repeat(3,minmax(72px,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px}
 .header-theme-options button{flex-direction:column;gap:4px;min-height:56px;padding:6px 8px;border:0;border-radius:9px;background:transparent;font-size:12px}
 .header-theme-options button:hover,.header-theme-options button[aria-pressed=true]{background:light-dark(#e7f2ff,#254568);color:light-dark(#185a9d,#c1e0ff)}
-@media(min-width:761px){
- .workspace .discovery-cinema-hero{min-height:370px}
- .workspace .discovery-hero-content{padding-top:36px;padding-bottom:46px}
-}
-
 /* Phones use the bottom navigation and More menu instead of desktop chrome. */
-:root[data-theme=dark]{--app-chrome-background:#141c29}
 :root[data-standalone=true]{background-color:var(--app-chrome-background)}
 .app-shell--mobile .workspace>.workspace-header{display:none}
 .app-shell--mobile .workspace>main{
@@ -97,23 +90,7 @@
  background:var(--app-chrome-background);
 }
 
-/* iOS rubber-band exposes the root canvas. Match it to the mobile page edge. */
-:root:has(.app-shell--mobile){
- --app-chrome-background:light-dark(#edf2f8,#151e2b);
- background-color:var(--app-chrome-background);
-}
-:root:has(.app-shell--mobile) body{
- background-color:var(--app-chrome-background);
- background-image:
-  linear-gradient(to bottom,var(--app-chrome-background) 0,transparent 160px),
-  radial-gradient(ellipse at 4% 5%,light-dark(#e6eff9,#162535),transparent 44%),
-  radial-gradient(ellipse at 96% 3%,light-dark(#f0eef7,#1d1731),transparent 40%);
-}
-
-/* Multi-theme UI style chooser & classic toast fallback */
 .theme-chooser-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .mobile-menu .theme-chooser-group{margin-bottom:16px}
 .mobile-menu .theme-chooser-group .theme-chooser{margin-bottom:0}
-.header-theme-title--spaced{margin-top:12px}
-.header-theme-options--two{grid-template-columns:repeat(2,minmax(96px,1fr))}
-.ios-toast--classic{background:light-dark(#fff,#192432);border:1px solid var(--line);box-shadow:0 12px 32px #0b172533;color:var(--ink)}
+}

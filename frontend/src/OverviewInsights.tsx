@@ -12,10 +12,17 @@ const count=new Intl.NumberFormat('zh-CN');
 function capacity(bytes:number){
  return bytes>=1024**4?(bytes/1024**4).toFixed(1)+' TiB':bytes>=1024**3?(bytes/1024**3).toFixed(1)+' GiB':Math.round(bytes/1024**2)+' MiB';
 }
+function meterLevel(value:number|null):'normal'|'warning'|'critical'{
+ if(value===null)return 'normal';
+ if(value>=90)return 'critical';
+ if(value>=80)return 'warning';
+ return 'normal';
+}
 function Meter({label,value,detail}:{label:string;value:number|null;detail?:string}){
- return <div className="overview-meter">
+ const level=meterLevel(value);
+ return <div className="overview-meter" data-level={level}>
   <div><span>{label}</span><b>{value===null?'—':Math.round(value)+'%'}</b></div>
-  {value!==null?<meter min={0} max={100} value={value} aria-label={label}/>:<span className="overview-meter-track" aria-hidden="true"/>}
+  {value!==null?<meter min={0} max={100} value={value} data-level={level} aria-label={label}/>:<span className="overview-meter-track" aria-hidden="true"/>}
   {detail&&<small>{detail}</small>}
  </div>;
 }

@@ -1,3 +1,4 @@
+@layer components {
 dialog.emby-cover-dialog { width: min(56rem, calc(100% - 2rem)); }
 .emby-cover-workspace { display:grid; grid-template-columns:minmax(0, 1fr) minmax(12rem, 16rem); gap:1.5rem; }
 .emby-cover-controls > p:first-child { margin-top:0; }
@@ -106,4 +107,5 @@ dialog.emby-library-cover { width:min(66rem, calc(100% - 2rem)); }
  .emby-cover-stage-confirm { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .emby-cover-stage-confirm b { grid-column:1/-1; }
  .emby-cover-stage-footer > p { flex-basis:100%; }
+}
 }

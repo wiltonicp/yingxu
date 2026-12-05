@@ -1,31 +1,226 @@
-import {useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
-import {useQuery} from '@tanstack/react-query';
-import {Clapperboard,Search,Bookmark,Users,CheckCheck} from 'lucide-react';
-import {api,type Media,type Subscription,type MediaRequest} from './api';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {AlertTriangle,Bookmark,CheckCheck,ClipboardCheck,Clock,Copy,RefreshCw,Search,Users,X} from 'lucide-react';
+import copy from 'copy-to-clipboard';
+import {api,type QueryDomain,type RunOptions,type Subscription,type MediaRequest,type RequestTracking} from './api';
 import {Loading} from './Loading';
+import {MediaPoster,SubscriptionCover} from './MediaPoster';
 import {StatusBadge} from './StatusBadge';
+import {EmptyState,IosSwitch,useToast} from './themes/LiquidGlassPrimitives';
 
-type Open=(s:{title:string;body:ReactNode;action:()=>Promise<unknown>;label?:string})=>void;
-type Props={admin:boolean;busy:boolean;open:Open;run:(work:()=>Promise<unknown>,close?:boolean)=>Promise<void>};
-export function MediaPoster({media,iconOnly=false,decorative=false,src}:{media:Pick<Media,'title'|'poster'>;iconOnly?:boolean;decorative?:boolean;src?:string}){
- const [failed,setFailed]=useState(false);
- const image=src??(media.poster?'https://image.tmdb.org/t/p/w342'+media.poster:'');
- return <div className="poster">{image&&!failed?<img src={image} loading="lazy" alt={decorative?'':media.title} onError={()=>setFailed(true)}/>:<div className="poster-placeholder"><Clapperboard size={28} aria-hidden="true"/>{!iconOnly&&!decorative&&<small>{media.title}</small>}</div>}</div>;
+export {MediaPoster,SubscriptionCover};
+
+function compactIssueLabel(state:string|undefined,message:string):string{
+ if(state==='quality_waiting')return '等待目标画质';
+ if(/Authentication|auth|401|认证|登录|会话|Cookie/i.test(message))return '认证异常';
+ if(/timeout|timed out|network|connect|超时|网络|连接/i.test(message))return '连接异常';
+ if(/未通过|失败/.test(message))return '核对失败';
+ return '核对异常';
 }
-export function SubscriptionCover({sub,decorative=false}:{sub:Subscription;decorative?:boolean}){
- return <><MediaPoster media={sub.media} decorative={decorative}/><div className="subscription-cover-state"><StatusBadge status={sub.status} label={sub.status==='active'?'追踪中':sub.status==='paused'?'已暂停':'待核对'}/></div><span className="subscription-cover-kind">{sub.media.media_type==='movie'?'电影':'剧集'}</span></>;
+
+function SubscriptionIssueBadge({state,message}:{state:'check_error'|'quality_waiting';message:string}){
+ const showToast=useToast();
+ const isError=state==='check_error';
+ const shortLabel=compactIssueLabel(state,message);
+ const triggerRef=useRef<HTMLButtonElement>(null);
+ const popoverRef=useRef<HTMLDivElement>(null);
+ const closeTimer=useRef<number|null>(null);
+ const [hovered,setHovered]=useState(false);
+ const [pinned,setPinned]=useState(false);
+ const [pos,setPos]=useState<{top:number;left:number;placement:'top'|'bottom'}|null>(null);
+ const open=hovered||pinned;
+
+ const cancelClose=useCallback(()=>{
+  if(closeTimer.current!==null){window.clearTimeout(closeTimer.current);closeTimer.current=null;}
+ },[]);
+
+ const scheduleClose=useCallback(()=>{
+  cancelClose();
+  closeTimer.current=window.setTimeout(()=>setHovered(false),160);
+ },[cancelClose]);
+
+ const updatePosition=useCallback(()=>{
+  const trigger=triggerRef.current;
+  if(!trigger)return;
+  const rect=trigger.getBoundingClientRect();
+  const margin=12;
+  const maxWidth=Math.min(340,window.innerWidth-margin*2);
+  const estHeight=popoverRef.current?.offsetHeight||132;
+  const spaceBelow=window.innerHeight-rect.bottom-margin;
+  const spaceAbove=rect.top-margin;
+  const placement=spaceBelow>=estHeight||spaceBelow>=spaceAbove?'bottom':'top';
+  let left=rect.left;
+  if(left+maxWidth>window.innerWidth-margin)left=window.innerWidth-margin-maxWidth;
+  if(left<margin)left=margin;
+  const top=placement==='bottom'
+   ?Math.min(window.innerHeight-estHeight-margin,rect.bottom+8)
+   :Math.max(margin,rect.top-estHeight-8);
+  setPos({top,left,placement});
+ },[]);
+
+ useLayoutEffect(()=>{
+  if(!open)return;
+  updatePosition();
+  const raf=window.requestAnimationFrame(updatePosition);
+  return()=>window.cancelAnimationFrame(raf);
+ },[open,updatePosition,message]);
+
+ useEffect(()=>{
+  if(!open)return;
+  const onScrollOrResize=()=>updatePosition();
+  const onKeyDown=(e:KeyboardEvent)=>{
+   if(e.key==='Escape'){setPinned(false);setHovered(false);triggerRef.current?.focus();}
+  };
+  const onPointerDown=(e:PointerEvent)=>{
+   const target=e.target as Node|null;
+   if(target&&(triggerRef.current?.contains(target)||popoverRef.current?.contains(target)))return;
+   setPinned(false);setHovered(false);
+  };
+  window.addEventListener('resize',onScrollOrResize);
+  window.addEventListener('scroll',onScrollOrResize,true);
+  document.addEventListener('keydown',onKeyDown);
+  document.addEventListener('pointerdown',onPointerDown);
+  return()=>{
+   window.removeEventListener('resize',onScrollOrResize);
+   window.removeEventListener('scroll',onScrollOrResize,true);
+   document.removeEventListener('keydown',onKeyDown);
+   document.removeEventListener('pointerdown',onPointerDown);
+  };
+ },[open,updatePosition]);
+
+ useEffect(()=>()=>cancelClose(),[cancelClose]);
+
+ async function handleCopy(){
+  try{
+   if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);showToast('已复制完整错误信息','success');return;}
+  }catch{/* fallback below */}
+  const ok=await Promise.resolve(copy(message,{format:'text/plain'}));
+  if(ok)showToast('已复制完整错误信息','success');
+  else showToast('复制失败，请手动选中文本','warning');
+ }
+
+ return <div className="subscription-issue-slot">
+  <button
+   ref={triggerRef}
+   type="button"
+   className={'subscription-issue-pill'+(isError?' is-error':' is-warning')+(pinned?' is-pinned':'')}
+   aria-expanded={open}
+   aria-haspopup="dialog"
+   aria-label={`${shortLabel}：查看完整说明`}
+   onMouseEnter={()=>{cancelClose();setHovered(true);}}
+   onMouseLeave={scheduleClose}
+   onFocus={()=>{cancelClose();setHovered(true);}}
+   onBlur={e=>{
+    const next=e.relatedTarget as Node|null;
+    if(next&&popoverRef.current?.contains(next))return;
+    if(!pinned)scheduleClose();
+   }}
+   onClick={e=>{e.stopPropagation();cancelClose();setPinned(v=>!v);}}
+  >
+   {isError?<AlertTriangle size={12} aria-hidden="true"/>:<Clock size={12} aria-hidden="true"/>}
+   <span>{shortLabel}</span>
+  </button>
+  {open&&typeof document!=='undefined'&&createPortal(
+   <div
+    ref={popoverRef}
+    role="dialog"
+    aria-label={isError?'订阅核对异常详情':'等待目标画质说明'}
+    className={'subscription-issue-popover'+(isError?' is-error':' is-warning')+(pos?` is-${pos.placement}`:'')}
+    style={pos?{top:`${pos.top}px`,left:`${pos.left}px`}:{top:'-9999px',left:'-9999px'}}
+    onMouseEnter={()=>{cancelClose();setHovered(true);}}
+    onMouseLeave={()=>{if(!pinned)scheduleClose();}}
+   >
+    <div className="subscription-issue-popover-head">
+     <span className="subscription-issue-popover-title">
+      {isError?<AlertTriangle size={14} aria-hidden="true"/>:<Clock size={14} aria-hidden="true"/>}
+      <strong>{isError?`${shortLabel} · 完整信息`:'画质等待说明'}</strong>
+     </span>
+     <div className="subscription-issue-popover-tools">
+      <button type="button" className="subscription-issue-popover-btn" aria-label="复制完整信息" title="复制完整信息" onClick={()=>void handleCopy()}><Copy size={13} aria-hidden="true"/><span>复制</span></button>
+      <button type="button" className="subscription-issue-popover-close" aria-label="关闭错误说明" onClick={()=>{setPinned(false);setHovered(false);}}><X size={13} aria-hidden="true"/></button>
+     </div>
+    </div>
+    <p className="subscription-issue-popover-body">{message}</p>
+   </div>,
+   document.body
+  )}
+ </div>;
 }
+
+type Open=(s:{title:string;body:ReactNode;action:()=>Promise<unknown>;label?:string;domains?:QueryDomain[]})=>void;
+type Props={admin:boolean;busy:boolean;open:Open;run:(work:()=>Promise<unknown>,options?:RunOptions)=>Promise<void>};
 export function Subscriptions({admin,busy,open}:Props){
- const query=useQuery({queryKey:['subscriptions'],queryFn:()=>api<Subscription[]>('/subscriptions'),refetchInterval:5000});
+ const cache=useQueryClient(),showToast=useToast();
+ const query=useQuery({queryKey:['subscriptions'],queryFn:({signal})=>api<Subscription[]>('/subscriptions',{signal}),refetchInterval:10000});
  const [q,setQ]=useState(''),[filter,setFilter]=useState('all'),[kind,setKind]=useState('all');
+ const [expandedMissing,setExpandedMissing]=useState<Record<number,boolean>>({});
+ const [rechecking,setRechecking]=useState<number|null>(null),[recheckError,setRecheckError]=useState('');
  const rows=query.data||[],visible=rows.filter(x=>(filter==='all'||x.status===filter)&&(kind==='all'||x.media.media_type===kind)&&(!q||x.media.title.toLowerCase().includes(q.toLowerCase())||x.media.year.includes(q)));
- return <><div className="page-title"><div><h1>{admin?'订阅管理':'我的订阅'}</h1><p className="subtitle">电影收取完成后结束订阅，剧集追踪至完结收齐。</p></div><Link className="button-link button-soft" to="/discover">发现影视 →</Link></div><div className="subscription-summary"><div><Bookmark size={17}/><span>全部订阅<b>{rows.length}</b></span></div><div><CheckCheck size={17}/><span>追踪中<b>{rows.filter(x=>x.status==='active').length}</b></span></div><div><Users size={17}/><span>{admin?'关联关注':'我的关注'}<b>{admin?rows.reduce((n,x)=>n+x.followers,0):rows.length}</b></span></div></div><section className="list-filter-panel"><label className="list-search"><Search size={17}/><input value={q} maxLength={100} onChange={e=>setQ(e.target.value)} placeholder="搜索订阅片名或年份" aria-label="搜索订阅"/></label><div className="expanded-filter-row"><span className="expanded-filter-label">状态</span><div className="expanded-filter-options">{[['all','全部'],['active','追踪中'],['paused','已暂停']].map(([k,v])=><button key={k} className={'filter-chip'+(filter===k?' selected':'')} onClick={()=>setFilter(k)}>{v}</button>)}</div></div><div className="expanded-filter-row"><span className="expanded-filter-label">类别</span><div className="expanded-filter-options">{[['all','全部'],['movie','电影'],['tv','剧集']].map(([k,v])=><button key={k} className={'filter-chip'+(kind===k?' selected':'')} onClick={()=>setKind(k)}>{v}</button>)}</div></div></section>{query.error&&<p className="error">{query.error.message}</p>}{query.isPending?<Loading kind="posters" count={6}/>:<div className="subscription-grid">{visible.map(sub=><article className="subscription-card" key={sub.id}><Link className="subscription-cover" to={'/media/'+sub.media.media_type+'/'+sub.media.tmdb_id}><SubscriptionCover sub={sub}/></Link><div className="subscription-card-body"><Link className="subscription-title-link" to={'/media/'+sub.media.media_type+'/'+sub.media.tmdb_id}><h3 title={sub.media.title}>{sub.media.title}</h3></Link><small>{sub.media.year||'年份待定'} · {sub.followers} 人关注 · {sub.quality}</small><p className="subscription-progress" title={[sub.completion?.message,...(sub.completion?.missing_episodes||[])].filter(Boolean).join(' · ')}>入库：{sub.completion?.received??'待核对'} / {sub.media.media_type==='movie'?1:sub.completion?.expected??'待确认'} {sub.media.media_type==='tv'?'集':'部'}{sub.completion?.library_received!=null&&sub.completion.library_received>0&&' · Emby '+sub.completion.library_received+' 集'}<br/>{sub.status==='paused'?'已暂停':sub.completion?.state==='check_error'?'核对异常，保留订阅':sub.completion?.state==='checking'?'正在核对入库':sub.completion?.state==='quality_waiting'?'等待满足目标质量':sub.completion?.missing_count?'缺 '+sub.completion.missing_count+' 集，继续补齐':sub.media.media_type==='tv'?'尚未确认完结，继续追踪':'等待入库'}</p><div className="subscription-card-actions">{admin&&<button className="button-soft" disabled={busy} onClick={()=>{let status=sub.status,quality=sub.quality;open({title:'修改订阅',body:<><label>追踪状态<select defaultValue={status} onChange={e=>status=e.target.value}><option value="active">追踪中</option><option value="paused">暂停</option></select></label><label>目标质量<select defaultValue={quality} onChange={e=>quality=e.target.value}>{['统一策略','1080p','2160p'].map(x=><option key={x}>{x}</option>)}</select></label></>,action:()=>api('/subscriptions/'+sub.id,'PATCH',{status,quality})});}}>修改</button>}{(!admin||sub.mine)&&<button className="button-warning" disabled={busy} aria-label={'取消对'+sub.media.title+'的关注'} onClick={()=>open({title:'取消自己的订阅？',body:<p>只取消你对「{sub.media.title}」的关注，其他人的订阅和所有媒体文件保留。</p>,label:'取消订阅',action:()=>api('/subscriptions/'+sub.id+'/mine','DELETE')})}>取消</button>}{admin&&<button className="danger" disabled={busy} onClick={()=>open({title:'删除共享订阅？',body:<p>将影响 {sub.followers} 位关联用户。不会删除资源档案、115视频或STRM。</p>,label:'确认删除',action:()=>api('/subscriptions/'+sub.id,'DELETE')})}>删除</button>}</div></div></article>)}</div>}{!query.isPending&&!query.error&&!visible.length&&<div className="empty">暂无符合条件的订阅。</div>}</>;
+ async function recheck(sub:Subscription){
+  setRechecking(sub.id);setRecheckError('');
+  try{
+   await api('/subscriptions/'+sub.id+'/recheck','POST');
+   await cache.invalidateQueries({queryKey:['subscriptions']});
+   showToast(`已触发《${sub.media.title}》立即核对`,'success');
+  }catch(e){const msg=(e as Error).message;setRecheckError(msg);showToast(msg,'error');}
+  finally{setRechecking(null);}
+ }
+ return <><div className="page-title"><div><h1>{admin?'订阅管理':'我的订阅'}</h1><p className="subtitle">电影收取完成后结束订阅，剧集追踪至完结收齐。</p></div><Link className="button-link button-soft" to="/discover">发现影视 →</Link></div><div className="subscription-summary"><div><Bookmark size={17}/><span>全部订阅<b>{rows.length}</b></span></div><div><CheckCheck size={17}/><span>追踪中<b>{rows.filter(x=>x.status==='active').length}</b></span></div><div><Users size={17}/><span>{admin?'关联关注':'我的关注'}<b>{admin?rows.reduce((n,x)=>n+x.followers,0):rows.length}</b></span></div></div><section className="list-filter-panel"><label className="list-search"><Search size={17}/><input value={q} maxLength={100} onChange={e=>setQ(e.target.value)} placeholder="搜索订阅片名或年份" aria-label="搜索订阅"/></label><div className="expanded-filter-row"><span className="expanded-filter-label">状态</span><div className="expanded-filter-options">{[['all','全部'],['active','追踪中'],['paused','已暂停']].map(([k,v])=><button key={k} className={'filter-chip'+(filter===k?' selected':'')} onClick={()=>setFilter(k)}>{v}</button>)}</div></div><div className="expanded-filter-row"><span className="expanded-filter-label">类别</span><div className="expanded-filter-options">{[['all','全部'],['movie','电影'],['tv','剧集']].map(([k,v])=><button key={k} className={'filter-chip'+(kind===k?' selected':'')} onClick={()=>setKind(k)}>{v}</button>)}</div></div></section>{(query.error||recheckError)&&<p className="error" role="alert">{recheckError||query.error?.message}</p>} {query.isPending?<Loading kind="posters" count={6}/>:<div className="subscription-grid subscription-grid--manage">{visible.map(sub=>{
+  const missing=sub.completion?.missing_episodes||[];
+  const isExpanded=!!expandedMissing[sub.id];
+  const shownMissing=isExpanded?missing:missing.slice(0,4);
+  const issueState=sub.completion?.state==='check_error'||sub.completion?.state==='quality_waiting'?sub.completion.state:null;
+  const issueMessage=issueState?(sub.completion?.message||(issueState==='check_error'?'核对异常，已保留订阅':'等待满足目标画质')):'';
+  const receivedText=sub.completion?.received??'待核对';
+  const expectedText=sub.media.media_type==='movie'?1:(sub.completion?.expected??'待确认');
+  const unit=sub.media.media_type==='tv'?'集':'部';
+  const statusHint=sub.status==='paused'?'已暂停':issueState?null:sub.completion?.state==='checking'?'正在核对':sub.completion?.missing_count?`缺 ${sub.completion.missing_count} 集`:sub.media.media_type==='tv'?'持续追踪':'等待入库';
+  return <article className="subscription-card subscription-card--horizontal" key={sub.id}>
+   <Link className="subscription-cover" to={'/media/'+sub.media.media_type+'/'+sub.media.tmdb_id}><SubscriptionCover sub={sub} showKind={false}/></Link>
+   <div className="subscription-card-body">
+    <div className="subscription-card-head">
+     <div className="subscription-card-title-row">
+      <Link className="subscription-title-link" to={'/media/'+sub.media.media_type+'/'+sub.media.tmdb_id}><h3 title={sub.media.title}>{sub.media.title}</h3></Link>
+      <span className="subscription-kind-badge">{sub.media.media_type==='movie'?'电影':'剧集'}</span>
+     </div>
+     {issueState&&issueMessage&&<SubscriptionIssueBadge state={issueState} message={issueMessage}/>}
+    </div>
+    <p className="subscription-meta">{sub.media.year||'年份待定'} · {sub.followers} 人关注 · {sub.quality}</p>
+    <p className="subscription-progress">
+     <span>入库 {receivedText} / {expectedText} {unit}{sub.completion?.library_received!=null&&sub.completion.library_received>0?` · Emby ${sub.completion.library_received} 集`:''}</span>
+     {statusHint&&<span className="subscription-progress-state">{statusHint}</span>}
+    </p>
+    {missing.length>0&&<div className="subscription-missing"><span className="subscription-missing-label">缺集</span><div className="subscription-missing-chips">{shownMissing.map(ep=><span key={ep}>{ep}</span>)}{missing.length>4&&<button type="button" className="subscription-missing-toggle" onClick={()=>setExpandedMissing(old=>({...old,[sub.id]:!old[sub.id]}))}>{isExpanded?'收起':`+${missing.length-4}`}</button>}</div></div>}
+    <div className="subscription-card-actions">
+     {admin&&sub.status==='active'&&<button type="button" className="button-soft subscription-action-recheck" disabled={busy||rechecking===sub.id} onClick={()=>void recheck(sub)}><RefreshCw size={12} aria-hidden="true"/><span>{rechecking===sub.id?'核对中…':'立即核对'}</span></button>}
+     {admin&&<button type="button" className="button-soft" disabled={busy} onClick={()=>{let status=sub.status,quality=sub.quality;open({title:'修改订阅',body:<><label>追踪状态<select defaultValue={status} onChange={e=>status=e.target.value}><option value="active">追踪中</option><option value="paused">暂停</option></select></label><label>目标质量<select defaultValue={quality} onChange={e=>quality=e.target.value}>{['统一策略','1080p','2160p'].map(x=><option key={x}>{x}</option>)}</select></label></>,action:()=>api('/subscriptions/'+sub.id,'PATCH',{status,quality})});}}>修改</button>}
+     {(!admin||sub.mine)&&<button type="button" className="button-warning" disabled={busy} aria-label={'取消对'+sub.media.title+'的关注'} onClick={()=>open({title:'取消自己的订阅？',body:<p>只取消你对「{sub.media.title}」的关注，其他人的订阅和所有媒体文件保留。</p>,label:'取消订阅',action:()=>api('/subscriptions/'+sub.id+'/mine','DELETE')})}>取消</button>}
+     {admin&&<button type="button" className="danger subscription-action-delete" disabled={busy} onClick={()=>open({title:'删除共享订阅？',body:<p>将影响 {sub.followers} 位关联用户。不会删除资源档案、115视频或STRM。</p>,label:'确认删除',action:()=>api('/subscriptions/'+sub.id,'DELETE')})}>删除</button>}
+    </div>
+   </div>
+  </article>;
+ })}</div>}{!query.isPending&&!query.error&&!visible.length&&<EmptyState icon={<Bookmark size={26}/>} title="暂无符合条件的订阅" description={rows.length?'试试调整筛选条件或清空搜索关键词。':'前往资源发现找到想看的影视并加入订阅追踪。'} action={!rows.length&&<Link className="button-link primary" to="/discover">去发现影视 →</Link>}/>}</>;
+}
+function trackingSummary(t:RequestTracking|null|undefined,mediaType:'movie'|'tv'){
+ if(!t)return null;
+ if(t.subscription_status==='completed'||t.state==='completed')return {tone:'completed',label:'已入库完成'};
+ if(t.subscription_status==='paused')return {tone:'paused',label:'追踪已暂停'};
+ if(t.state==='check_error')return {tone:'warning',label:'核对异常'};
+ if(t.missing_count&&t.missing_count>0)return {tone:'tracking',label:`追踪中 · 缺 ${t.missing_count} 集`};
+ if(t.received!=null&&t.expected!=null&&t.expected>0)return {tone:'tracking',label:`入库 ${t.received}/${t.expected} ${mediaType==='tv'?'集':'部'}`};
+ return {tone:'tracking',label:'订阅追踪中'};
 }
 export function Requests({admin,busy,run,open}:Props){
- const query=useQuery({queryKey:['requests'],queryFn:()=>api<MediaRequest[]>('/requests'),refetchInterval:q=>q.state.data?.some(r=>r.status==='pending')?5000:false});
- const review=useQuery({queryKey:['review-config'],enabled:admin,queryFn:()=>api<{enabled:boolean;worker_error?:string}>('/settings/review'),refetchInterval:10000});
+ const showToast=useToast();
+ const query=useQuery({queryKey:['requests'],queryFn:({signal})=>api<MediaRequest[]>('/requests',{signal}),refetchInterval:q=>q.state.data?.some(r=>r.status==='pending')?5000:false});
+ const review=useQuery({queryKey:['review-config'],enabled:admin,queryFn:({signal})=>api<{enabled:boolean;worker_error?:string}>('/settings/review',{signal}),refetchInterval:15000});
  const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
  const rows=query.data||[],visible=rows.filter(r=>(filter==='all'||r.status===filter)&&(!search||r.media.title.toLowerCase().includes(search.toLowerCase())||r.user.toLowerCase().includes(search.toLowerCase())));
- return <><div className="page-title"><div><h1>{admin?'订阅审核':'申请记录'}</h1><p className="subtitle">待审申请与处理记录</p></div><button className="button-soft" disabled={query.isFetching} onClick={()=>query.refetch()}>刷新记录</button></div><div className="review-dashboard"><div className="review-stat-grid">{[['pending','待审核'],['approved','已通过'],['rejected','已拒绝']].map(([key,title])=><button className={'review-stat review-stat-'+key} key={key} onClick={()=>setFilter(key)}><span>{title}</span><b>{rows.filter(x=>x.status===key).length}</b></button>)}</div>{admin&&<section className="review-auto-compact"><div><h3>自动审核</h3><small>未入库时自动通过，查询异常转人工审核。</small></div><label><span>{review.data?.enabled?'已开启':'已关闭'}</span><input type="checkbox" role="switch" aria-label="自动审核订阅" checked={review.data?.enabled||false} disabled={busy||review.isPending||!!review.error} onChange={e=>run(()=>api('/settings/review','PUT',{enabled:e.target.checked}))}/></label></section>}</div>{admin&&(review.error||review.data?.worker_error)&&<p className="error">{review.error?.message||review.data?.worker_error}</p>}<section className="review-toolbar"><label className="list-search"><Search size={17}/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="搜索影视或申请人" aria-label="搜索审核记录"/></label><div className="expanded-filter-options">{[['all','全部'],['pending','待审核'],['approved','已通过'],['rejected','已拒绝']].map(([k,v])=><button key={k} className={'filter-chip'+(filter===k?' selected':'')} onClick={()=>setFilter(k)}>{v}</button>)}</div></section>{query.error&&<p className="error">{query.error.message}</p>}{query.isPending?<Loading count={4}/>:<div className="request-card-grid">{visible.map(r=><article className="request-card" key={r.id}><Link className="request-card-cover" aria-label={r.media.title+" 的影视详情"} to={'/media/'+r.media.media_type+'/'+r.media.tmdb_id}><MediaPoster media={r.media} iconOnly/></Link><div className="request-card-info"><Link to={'/media/'+r.media.media_type+'/'+r.media.tmdb_id}><h3>{r.media.title}</h3></Link><p>{r.media.year||'年份未提供'} · {r.media.media_type==='movie'?'电影':'剧集'}</p><StatusBadge status={r.status} label={{pending:'待审核',approved:'已通过',rejected:'已拒绝'}[r.status]||r.status}/><div className="request-applicant"><span>{r.user.slice(0,1).toUpperCase()}</span>申请人 {r.user}<small>#{r.id}</small></div></div><div className="request-card-note">{r.rejection?<p className="error">拒绝原因：{r.rejection}</p>:r.auto_review&&(r.status==='pending'||r.auto_review.state==='approved')?<p>{r.auto_review.state==='approved'?'自动审核通过':r.auto_review.reason}</p>:r.reason?<p>{r.reason}</p>:<p>{r.status==='pending'?'等待审核后开始追踪':r.status==='approved'?'申请已通过':'申请已处理'}</p>}</div><div className="request-card-actions"><Link className="text-link" to={'/media/'+r.media.media_type+'/'+r.media.tmdb_id}>影视详情 →</Link>{admin&&r.status==='pending'&&<><button className="button-success" disabled={busy} onClick={()=>run(()=>api('/requests/'+r.id+'/decision','POST',{action:'approve'}))}>通过</button><button className="danger" disabled={busy} onClick={()=>{let reason='';open({title:'拒绝订阅申请',body:<label>拒绝原因<textarea maxLength={1000} required onChange={e=>reason=e.target.value}/></label>,action:()=>api('/requests/'+r.id+'/decision','POST',{action:'reject',reason})});}}>拒绝</button></>}</div></article>)}</div>}{!query.isPending&&!query.error&&!visible.length&&<div className="empty">暂无符合条件的申请。</div>}</>;
+ return <><div className="page-title"><div><h1>{admin?'订阅审核':'申请记录'}</h1><p className="subtitle">待审申请与处理记录</p></div><button className="button-soft" disabled={query.isFetching} onClick={()=>query.refetch()}>刷新记录</button></div><div className="review-dashboard"><div className="review-stat-grid">{[['pending','待审核'],['approved','已通过'],['rejected','已拒绝']].map(([key,title])=><button className={'review-stat review-stat-'+key} key={key} onClick={()=>setFilter(key)}><span>{title}</span><b>{rows.filter(x=>x.status===key).length}</b></button>)}</div>{admin&&<section className="review-auto-compact"><div><h3>自动审核</h3><small>未入库时自动通过，查询异常转人工审核。</small></div><div className="review-auto-switch"><span>{review.data?.enabled?'已开启':'已关闭'}</span><IosSwitch ariaLabel="自动审核订阅" checked={review.data?.enabled||false} disabled={busy||review.isPending||!!review.error} onChange={next=>void run(async()=>{await api('/settings/review','PUT',{enabled:next});showToast(next?'已开启自动审核':'已关闭自动审核','success');})}/></div></section>}</div>{admin&&(review.error||review.data?.worker_error)&&<p className="error">{review.error?.message||review.data?.worker_error}</p>}<section className="review-toolbar"><label className="list-search"><Search size={17}/><input value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="搜索影视或申请人" aria-label="搜索审核记录"/></label><div className="expanded-filter-options">{[['all','全部'],['pending','待审核'],['approved','已通过'],['rejected','已拒绝']].map(([k,v])=><button key={k} className={'filter-chip'+(filter===k?' selected':'')} onClick={()=>setFilter(k)}>{v}</button>)}</div></section>{query.error&&<p className="error">{query.error.message}</p>}{query.isPending?<Loading count={4}/>:<div className="request-card-grid">{visible.map(r=>{
+  const badge=r.status==='approved'?trackingSummary(r.tracking,r.media.media_type):null;
+  const completed=r.tracking?.subscription_status==='completed'||r.tracking?.state==='completed';
+  return <article className="request-card" key={r.id}><Link className="request-card-cover" aria-label={r.media.title+" 的影视详情"} to={'/media/'+r.media.media_type+'/'+r.media.tmdb_id}><MediaPoster media={r.media} iconOnly/></Link><div className="request-card-info"><Link to={'/media/'+r.media.media_type+'/'+r.media.tmdb_id}><h3>{r.media.title}</h3></Link><p>{r.media.year||'年份未提供'} · {r.media.media_type==='movie'?'电影':'剧集'}</p><div className="request-status-row"><StatusBadge status={r.status} label={{pending:'待审核',approved:'已通过',rejected:'已拒绝'}[r.status]||r.status}/>{badge&&<span className={'request-tracking-chip tone-'+badge.tone}>{badge.label}</span>}</div><div className="request-applicant"><span>{r.user.slice(0,1).toUpperCase()}</span>申请人 {r.user}<small>#{r.id}</small></div></div><div className="request-card-note">{r.rejection?<p className="error">拒绝原因：{r.rejection}</p>:r.auto_review&&(r.status==='pending'||r.auto_review.state==='approved')?<p>{r.auto_review.state==='approved'?'自动审核通过':r.auto_review.reason}</p>:r.reason?<p>{r.reason}</p>:<p>{r.status==='pending'?'等待审核后开始追踪':r.status==='approved'?(completed?'已入库完成，可直接前往媒体库观看':'申请已通过，正在持续追踪入库'):'申请已处理'}</p>}</div><div className="request-card-actions"><Link className="text-link" to={'/media/'+r.media.media_type+'/'+r.media.tmdb_id}>影视详情 →</Link>{r.status==='approved'&&!completed&&<Link className="text-link" to="/subscriptions">{admin?'查看订阅':'我的订阅'} →</Link>}{r.status==='approved'&&<Link className="text-link" to="/library">打开媒体库 →</Link>}{admin&&r.status==='pending'&&<><button className="button-success" disabled={busy} onClick={()=>void run(async()=>{await api('/requests/'+r.id+'/decision','POST',{action:'approve'});showToast(`已批准《${r.media.title}》的申请`,'success');})}>通过</button><button className="danger" disabled={busy} onClick={()=>{let reason='';open({title:'拒绝订阅申请',body:<label>拒绝原因<textarea maxLength={1000} required onChange={e=>reason=e.target.value}/></label>,action:async()=>{await api('/requests/'+r.id+'/decision','POST',{action:'reject',reason});showToast(`已拒绝《${r.media.title}》的申请`,'info');}});}}>拒绝</button></>}</div></article>;
+ })}</div>}{!query.isPending&&!query.error&&!visible.length&&<EmptyState icon={<ClipboardCheck size={26}/>} title="暂无符合条件的申请" description={admin?'普通用户提交的订阅申请会展示在这里等待审核。':'你可以在资源发现中向管理员申请想看的影视。'} action={!admin&&<Link className="button-link primary" to="/discover">去发现影视 →</Link>}/>}</>;
 }

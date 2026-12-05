@@ -1,3 +1,4 @@
+@layer components {
 .workspace-page .connection-section-select { display:none; }
 .workspace-page[data-page="settings"] > nav.workspace-tabs.connection-tabs { flex-wrap:wrap; }
 .connection-help { min-width:0; }
@@ -37,3 +38,4 @@ dialog.access-plugin-dialog { width:min(56rem,calc(100% - 2rem)); }
 .re0-automation-pair > .panel { display:flex; flex-direction:column; }
 .re0-automation-pair > .panel > footer { margin-top:auto; padding-top:1rem; }
 .re0-auto-footer { display:flex; align-items:center; }
+}

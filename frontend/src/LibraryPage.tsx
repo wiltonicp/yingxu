@@ -22,9 +22,9 @@ function LibraryBrowse(){
  const [draft,setDraft]=useState(q),[activating,setActivating]=useState(false),[error,setError]=useState('');
  function filter(key:string,value:string){const next=new URLSearchParams(params);if(value)next.set(key,value);else next.delete(key);setParams(next,{replace:true});}
  const suffix=params.size?'?'+params.toString():'';
- const config=useQuery({queryKey:['emby'],enabled:admin,queryFn:()=>api<{user_template_id?:string;cache_interval_minutes?:number;enabled:boolean;server:string;api_key_configured:boolean;refresh_after_output:boolean}>('/settings/emby')});
- const views=useQuery({queryKey:['library-views'],staleTime:30000,queryFn:()=>api<{items:{id:string;name:string;type:string}[]}>('/library/views')});
- const feed=useInfiniteQuery({queryKey:['library-items',view,q],staleTime:30000,initialPageParam:0,queryFn:({pageParam})=>api<{items:Item[];total:number;start:number;limit:number}>('/library/items?parent='+encodeURIComponent(view)+'&q='+encodeURIComponent(q)+'&start='+pageParam),getNextPageParam:last=>last.start+last.limit<last.total?last.start+last.limit:undefined});
+ const config=useQuery({queryKey:['emby'],enabled:admin,queryFn:({signal})=>api<{user_template_id?:string;cache_interval_minutes?:number;enabled:boolean;server:string;api_key_configured:boolean;refresh_after_output:boolean}>('/settings/emby',{signal})});
+ const views=useQuery({queryKey:['library-views'],staleTime:30000,queryFn:({signal})=>api<{items:{id:string;name:string;type:string}[]}>('/library/views',{signal})});
+ const feed=useInfiniteQuery({queryKey:['library-items',view,q],staleTime:30000,initialPageParam:0,queryFn:({pageParam,signal})=>api<{items:Item[];total:number;start:number;limit:number}>('/library/items?parent='+encodeURIComponent(view)+'&q='+encodeURIComponent(q)+'&start='+pageParam,{signal}),getNextPageParam:last=>last.start+last.limit<last.total?last.start+last.limit:undefined});
  const items=uniqueLibraryItems(feed.data?.pages.flatMap(x=>x.items)??[]);
  return <><div className="page-title"><div><h1>媒体库</h1><p className="subtitle">浏览已入库的电影与剧集</p></div>{admin&&<Link to="/settings/emby" className="text-link">连接设置 →</Link>}</div><form className="library-search toolbar" onSubmit={e=>{e.preventDefault();filter("q",draft.trim());}}><input value={draft} onChange={e=>setDraft(e.target.value)} aria-label="搜索Emby媒体库" placeholder="在Emby媒体库中搜索" maxLength={100}/><button className="primary"><Search size={16}/>搜索</button></form>{views.error?<div className="notice"><p>{views.error.message}</p>{config.data?.api_key_configured&&!config.data.enabled&&<button className="primary" disabled={activating} onClick={async()=>{setActivating(true);setError('');try{await api('/settings/emby','PUT',{user_template_id:config.data!.user_template_id??'',cache_interval_minutes:config.data!.cache_interval_minutes??60,enabled:true,server:config.data!.server,refresh_after_output:config.data!.refresh_after_output,api_key:null});await cache.invalidateQueries({queryKey:['emby']});await cache.invalidateQueries({queryKey:['library-views']});await cache.invalidateQueries({queryKey:['library-items']});await cache.invalidateQueries({queryKey:['overview']});await cache.invalidateQueries({queryKey:['catalog-library-status']});}catch(e){setError((e as Error).message);}finally{setActivating(false);}}}>{activating?<Loading kind="compact" label="启用中…"/>:'启用并读取已保存的Emby连接'}</button>}{error&&<p className="error">{error}</p>}{admin&&<Link className="text-link" to="/settings/emby">配置Emby连接 →</Link>}</div>:<><div className="catalog-filters"><button className={!view?'selected':''} onClick={()=>filter("view","")}>全部媒体</button>{views.data?.items.map(x=><button key={x.id} className={view===x.id?'selected':''} onClick={()=>filter("view",x.id)}>{x.name}</button>)}</div>{feed.isPending?<Loading kind="posters" count={10}/>:<div className="media-grid">{items.map(item=><MediaCard key={item.emby_id} film={item} hideOwnedBadge openInside to={'/library/'+encodeURIComponent(item.emby_id)+suffix}/>)}</div>}{feed.error&&<p className="error">{feed.error.message}</p>}{!feed.isPending&&!feed.error&&items.length===0&&<div className="empty">该分类暂无影视。</div>}{feed.hasNextPage&&<div className="load-more"><button disabled={feed.isFetchingNextPage} onClick={()=>feed.fetchNextPage()}>{feed.isFetchingNextPage?<Loading kind="compact" label="加载中…"/>:'加载更多'}</button></div>}</>}</>;
 }
@@ -34,7 +34,7 @@ function LibraryItem({id}:{id:string}){
  const params=new URLSearchParams(search);
  const fromList=()=>cache.getQueryData<{pages:{items:Item[]}[]}>(['library-items',params.get('view')||'',params.get('q')||''])
   ?.pages.flatMap(page=>page.items).find(row=>row.emby_id===id);
- const item=useQuery({queryKey:['library-item',id],queryFn:()=>api<Item>('/library/items/'+encodeURIComponent(id)),placeholderData:fromList,staleTime:30000,retry:false});
+ const item=useQuery<Item>({queryKey:['library-item',id],queryFn:({signal})=>api<Item>('/library/items/'+encodeURIComponent(id),{signal}),placeholderData:()=>fromList(),staleTime:30000,retry:false});
  return <div className="library-detail">
   <Link className="library-detail-back text-link" to={'/library'+search}><ArrowLeft size={17}/>媒体库</Link>
   {item.isPending?<Loading count={4}/>:item.error?<div className="notice"><p className="error" role="alert">{item.error.message}</p><button type="button" onClick={()=>void item.refetch()}>重试</button></div>:item.data&&<LibraryDetailContent key={item.data.emby_id} item={item.data} partial={item.isPlaceholderData}/>}
@@ -51,8 +51,8 @@ function LibraryDetailContent({item,partial}:{item:Item;partial:boolean}){
  const description=item.overview?.trim();
  return <>
   <section className="library-detail-hero" aria-labelledby="library-detail-title">
-   {backdrop?<img className="library-detail-ambient library-detail-backdrop" fetchPriority="low" src={backdrop} alt="" aria-hidden="true" onError={()=>setBackdropFailed(true)}/>:showPoster&&<img className="library-detail-ambient" src={poster} alt="" aria-hidden="true"/>}
-   <div className="library-detail-poster">{showPoster?<img src={poster} alt={item.title+'海报'} onError={()=>setFailed(true)}/>:<Clapperboard size={42} aria-hidden="true"/>}</div>
+   {backdrop?<img className="library-detail-ambient library-detail-backdrop" loading="lazy" decoding="async" fetchPriority="low" src={backdrop} alt="" aria-hidden="true" onError={()=>setBackdropFailed(true)}/>:showPoster&&<img className="library-detail-ambient" loading="lazy" decoding="async" src={poster} alt="" aria-hidden="true"/>}
+   <div className="library-detail-poster">{showPoster?<img src={poster} alt={item.title+'海报'} decoding="async" onError={()=>setFailed(true)}/>:<Clapperboard size={42} aria-hidden="true"/>}</div>
    <div className="library-detail-identity">
     <span className="library-detail-type">{item.media_type==='tv'?'剧集':'电影'}</span>
     <h1 id="library-detail-title">{item.title}</h1>
@@ -122,10 +122,10 @@ function LibraryArtwork({src,person=false}:{src?:string|null;person?:boolean}){
 
 function LibraryEpisodes({series}:{series:string}){
  const base='/library/items/'+encodeURIComponent(series);
- const seasons=useQuery({queryKey:['library-seasons',series],queryFn:()=>api<{items:Chapter[]}>(base+'/seasons'),retry:false});
+ const seasons=useQuery({queryKey:['library-seasons',series],queryFn:({signal})=>api<{items:Chapter[]}>(base+'/seasons',{signal}),retry:false});
  const [chosen,setChosen]=useState(''),[episodeId,setEpisodeId]=useState('');
  const season=seasons.data?.items.find(item=>item.id===chosen)||seasons.data?.items[0];
- const episodes=useQuery({queryKey:['library-episodes',series,season?.id],enabled:!!season,queryFn:()=>api<{items:Chapter[]}>(base+'/seasons/'+encodeURIComponent(season!.id)+'/episodes'),retry:false});
+ const episodes=useQuery({queryKey:['library-episodes',series,season?.id],enabled:!!season,queryFn:({signal})=>api<{items:Chapter[]}>(base+'/seasons/'+encodeURIComponent(season!.id)+'/episodes',{signal}),retry:false});
  const episode=episodes.data?.items.find(item=>item.id===episodeId);
  if(seasons.isPending)return <Loading kind="compact" label="正在读取播出季…"/>;
  if(seasons.isError)return <p className="error" role="alert">{seasons.error.message}</p>;

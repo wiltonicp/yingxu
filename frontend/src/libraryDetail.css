@@ -1,3 +1,4 @@
+@layer components {
 .library-detail{display:grid;gap:1rem}
 .library-detail-back{display:inline-flex;align-items:center;justify-self:start;gap:.42rem}
 .library-detail-hero{
@@ -78,4 +79,5 @@
  .library-detail-hero{grid-template-areas:"poster identity" "overview overview";grid-template-rows:auto auto;align-items:start}
  .library-hero-overview{margin-top:.35rem}
  .library-hero-overview p{font-size:.84rem}
+}
 }

@@ -2,6 +2,7 @@ import './drive115Compact.css';
 import {DailyCheckin} from './DailyCheckin';
 import {StatusBadge} from './StatusBadge';
 import {Loading} from './Loading';
+import {useConfirm, useToast} from './themes/LiquidGlassPrimitives';
 import {useEffect, useState} from 'react';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
 import {api} from './api';
@@ -14,17 +15,24 @@ const labels:Record<string,string>={waiting:'等待使用115 App扫码',scanned:
 function useIntegrationStatus(){return useQuery({queryKey:['integration-status'],queryFn:()=>api<IntegrationStatus>('/integrations/status')});}
 
 export function Drive115Page(){
- const cache=useQueryClient(),status=useIntegrationStatus();
+ const cache=useQueryClient(),status=useIntegrationStatus(),askConfirm=useConfirm(),showToast=useToast();
  const [client,setClient]=useState('ipad'),[flow,setFlow]=useState<Flow|null>(null),[polling,setPolling]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   if(!flow||!['waiting','scanned'].includes(flow.status)||!polling)return;
   let live=true;
-  const timer=setTimeout(async()=>{try{const next=await api<Flow>('/integrations/115/qr/'+flow.id+'/poll','POST');if(!live)return;setFlow(next);if(!['waiting','scanned'].includes(next.status)){setPolling(false);await cache.invalidateQueries({queryKey:['integration-status']});}}catch(e){if(live){setError((e as Error).message);setPolling(false);}}},3500);
+  const timer=setTimeout(async()=>{try{const next=await api<Flow>('/integrations/115/qr/'+flow.id+'/poll','POST');if(!live)return;setFlow(next);if(!['waiting','scanned'].includes(next.status)){setPolling(false);if(next.status==='authorized')showToast('115 扫码授权成功','success');await cache.invalidateQueries({queryKey:['integration-status']});}}catch(e){if(live){setError((e as Error).message);setPolling(false);}}},3500);
   return ()=>{live=false;clearTimeout(timer);};
- },[flow,polling,cache]);
+ },[flow,polling,cache,showToast]);
  async function generate(){setBusy(true);setError('');setPolling(false);try{if(active(flow))await api('/integrations/flows/'+flow!.id+'/stop','POST');const next=await api<Flow>('/integrations/115/qr','POST',{client});setFlow(next);setPolling(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  async function stop(){if(!flow)return;setBusy(true);setPolling(false);setError('');try{setFlow(await api<Flow>('/integrations/flows/'+flow.id+'/stop','POST'));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- async function remove(){if(!window.confirm('移除映序保存的115会话？不会删除网盘文件，也不会退出其他设备。'))return;setBusy(true);setPolling(false);setError('');try{await api('/integrations/115/session','DELETE');setFlow(null);await cache.invalidateQueries({queryKey:['integration-status']});}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function remove(){
+  const ok=await askConfirm({title:'移除本地 115 会话？',description:'移除映序保存的 115 会话？不会删除网盘文件，也不会退出其他设备。',confirmLabel:'确认移除',tone:'danger'});
+  if(!ok)return;
+  setBusy(true);setPolling(false);setError('');
+  try{await api('/integrations/115/session','DELETE');setFlow(null);await cache.invalidateQueries({queryKey:['integration-status']});showToast('已移除本地 115 会话','info');}
+  catch(e){const msg=(e as Error).message;setError(msg);showToast(msg,'error');}
+  finally{setBusy(false);}
+ }
  const waiting=active(flow);
  const authorized=!!status.data?.drive115_session_saved;
  return <>
@@ -41,7 +49,7 @@ export function Drive115Page(){
    {error&&<p className="error" role="alert">{error}</p>}
    {flow?.qr_image&&waiting&&<div className="drive115-active-qr"><img src={flow.qr_image} alt="115 本次登录授权二维码"/></div>}
    {flow&&<p className="authorization-status" role="status">{labels[flow.status]}</p>}
-   {authorized&&<details className="drive115-session-settings"><summary>管理已保存会话</summary><button className="danger" disabled={busy} onClick={remove}>移除本地115会话</button></details>}
+   {authorized&&<details className="drive115-session-settings"><summary>管理已保存会话</summary><button className="danger" disabled={busy} onClick={()=>void remove()}>移除本地115会话</button></details>}
   </section>
   <DailyCheckin provider="115"/>
   </div>

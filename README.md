@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.1-2563eb?style=flat-square" alt="版本 1.5.1" />
+  <img src="https://img.shields.io/badge/version-1.6.0-2563eb?style=flat-square" alt="版本 1.6.0" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.5.1-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.5.1" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.0-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.0" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.5.1**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.0**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.5.1 目标 |
+| 项目 | v1.6.0 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.5.1`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.5.1`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.0`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.0`。
 
 部署前请确认：
 
@@ -298,6 +298,15 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.0 通知中心、全站视觉重构与性能全面升级
+
+- 新增全链路站内通知中心：覆盖入库、订阅、审核与系统异常自动派发，支持分类筛选、已读跳转、单条删除/清空及管理员与普通用户角色隔离。
+- 系统就绪检查移入右上角账号菜单居中弹框，新增后台任务调度器检查项与带进度动效的「重新检查」。
+- 全站核心工作台重构：任务中心升级 4 状态统计卡与液态玻璃任务卡片；订阅管理采用紧凑横向海报卡片与错误浮层；整理设置拆分为 4 子标签页；频道与 TMDB 升级双栏布局；发现页采用居中 Hero 与首屏海报墙。
+- 全站交互与导航统一：以液态玻璃确认弹窗和轻提示替代浏览器原生弹窗；移动端升级 5 格底栏（直达小映）与分组抽屉；日志中心补全 19 个业务模块并支持上滚暂停与导出；小映管家新增内联审核、按画质订阅与任务详情深链。
+- 修复国漫无季号、「总第N集」及篇章副标题自动识别（如《凡人修仙传之慕兰之战》【总第203集】等同类命名）。
+- 性能与底层全面加固：前端路由懒加载使首屏 JS 体积降低 86.2%，配合 CSS @layer 分层瘦身与减弱透明度降级；后端新增 OrganizeReceiptIndex 结构化回执索引消除全表解密，补齐 17 个核心表索引并优化小映 RE0 请求限流。
 
 ## v1.5.1 液态玻璃视觉升级与长效会话
 

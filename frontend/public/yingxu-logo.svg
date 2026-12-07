@@ -1,22 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="映序 标识 A">
-  <title>映序 · 方案 A 光阶</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
-    <linearGradient id="a-bar" x1="258" y1="256" x2="470" y2="256" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2F5BFF"/>
-      <stop offset="0.55" stop-color="#4C7BFF"/>
-      <stop offset="1" stop-color="#9DB8FF"/>
+    <linearGradient id="c-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EFF4FA" />
+    </linearGradient>
+    <linearGradient id="c-bar-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="c-bar-2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="c-bar-3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
     </linearGradient>
   </defs>
-
-  <rect width="512" height="512" rx="112" fill="#0E1322"/>
-
-  <!-- 光源 -->
-  <circle cx="138" cy="256" r="100" fill="#FFFFFF"/>
-
-  <!-- 递进影格：底边对齐，三级升高 -->
-  <g fill="url(#a-bar)">
-    <rect x="262" y="264" width="48" height="152" rx="24"/>
-    <rect x="342" y="180" width="48" height="236" rx="24"/>
-    <rect x="422" y="96"  width="48" height="320" rx="24"/>
-  </g>
+  <rect x="2" y="2" width="116" height="116" rx="27" fill="url(#c-bg)" />
+  <rect x="3" y="3" width="114" height="114" rx="26" fill="none" stroke="#CBD5E1" stroke-opacity="0.7" stroke-width="1.5" />
+  <rect x="44" y="23" width="32" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.45" />
+  <path d="M62.5 57.5 L87.5 32.5 C90.2 29.8 94.6 31.7 94.6 35.5 V49.5 C94.6 51.6 93.8 53.6 92.3 55.1 L66.5 80.9 C63.8 83.6 59.4 81.7 59.4 77.9 V64 C59.4 61.5 60.5 59.2 62.5 57.5 Z" fill="url(#c-bar-2)" />
+  <path d="M51 62 H69 V91.5 C69 94.5 66.5 97 63.5 97 H56.5 C53.5 97 51 94.5 51 91.5 Z" fill="url(#c-bar-3)" opacity="0.92" />
+  <path d="M25.4 35.5 C25.4 31.7 29.8 29.8 32.5 32.5 L66.2 66.2 C68 68 69 70.4 69 73 V84.5 C69 87.5 65.4 89 63.2 86.9 L27.7 51.4 C26.2 49.9 25.4 47.9 25.4 45.8 Z" fill="url(#c-bar-1)" />
+  <circle cx="60" cy="66" r="3.2" fill="#FFFFFF" />
 </svg>

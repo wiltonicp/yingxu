@@ -1,4 +1,5 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useId, useRef, useState, type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import {useNavigate} from 'react-router-dom';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
 import {
@@ -76,30 +77,53 @@ function hideNativeHeaderPopovers() {
   }
 }
 
+export function useUnreadNotificationCount(enabled = true): number {
+  const query = useQuery({
+    queryKey: ['notifications', 'all'] as const,
+    queryFn: ({signal}) =>
+      api<NotificationListResponse>('/notifications?category=&limit=50', {signal}),
+    enabled,
+    refetchInterval: enabled ? 30000 : false,
+    refetchIntervalInBackground: false,
+    staleTime: 10000,
+  });
+  return query.data?.unread_count ?? 0;
+}
+
 export function NotificationCenter({
   admin,
   variant = 'classic',
   onBeforeOpen,
   onNavigate,
   closeSignal = 0,
+  renderTrigger,
 }: {
   admin: boolean;
-  variant?: 'classic' | 'xiaoying' | 'mobile';
+  variant?: 'classic' | 'xiaoying' | 'mobile' | 'tile';
   onBeforeOpen?: () => void;
   onNavigate?: () => void;
   closeSignal?: number;
+  renderTrigger?: (props: {
+    open: boolean;
+    unreadCount: number;
+    toggle: () => void;
+    popoverId: string;
+  }) => ReactNode;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const askConfirm = useConfirm();
   const showToast = useToast();
+  const popoverId = useId();
 
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<NotificationCategory>('all');
   const [busyAction, setBusyAction] = useState(false);
   const [deletingIds, setDeletingIds] = useState<number[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const confirmActiveRef = useRef(false);
+  const usePortal = variant === 'mobile' || variant === 'tile';
 
   const visibleCategories = CATEGORIES.filter(c => !c.adminOnly || admin);
 
@@ -157,6 +181,7 @@ export function NotificationCenter({
       const target = e.target as Node | null;
       if (!target) return;
       if (wrapRef.current?.contains(target)) return;
+      if (popoverRef.current?.contains(target)) return;
       if (target instanceof Element && target.closest('dialog')) return;
       setOpen(false);
     };
@@ -297,147 +322,177 @@ export function NotificationCenter({
       ? 'notif-trigger af-icon-pill liquid-glass glass-interactive'
       : 'notif-trigger header-theme-icon';
 
+  const popoverPanel = open ? (
+    <div
+      ref={popoverRef}
+      id={popoverId}
+      role="dialog"
+      aria-label="通知中心"
+      className={
+        'notif-center-popover glass-pop liquid-glass-strong is-open' +
+        (usePortal ? ' notif-center-popover--sheet' : '')
+      }
+    >
+      <div className="notif-popover-head">
+        <div className="notif-popover-title-wrap">
+          <h3>通知中心</h3>
+          {unreadCount > 0 && (
+            <span className="notif-head-unread">{unreadCount > 99 ? '99+' : unreadCount} 条未读</span>
+          )}
+        </div>
+        <div className="notif-popover-tools">
+          <button
+            type="button"
+            className="notif-tool-btn"
+            disabled={busyAction || unreadCount === 0}
+            title="全部标为已读"
+            onClick={() => void handleMarkAllRead()}
+          >
+            <CheckCheck size={14} aria-hidden="true" />
+            <span>全部已读</span>
+          </button>
+          <button
+            type="button"
+            className="notif-tool-btn is-danger"
+            disabled={busyAction || items.length === 0}
+            title="清空通知"
+            onClick={() => void handleClearAll()}
+          >
+            <Trash2 size={13} aria-hidden="true" />
+            <span>清空</span>
+          </button>
+          {usePortal && (
+            <button
+              type="button"
+              className="notif-tool-btn notif-tool-close"
+              aria-label="关闭通知中心"
+              title="关闭"
+              onClick={closePanel}
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="notif-cat-tabs" role="tablist" aria-label="通知分类">
+        {visibleCategories.map(cat => {
+          const count = cat.key === 'all' ? unreadCount : categoryCounts[cat.key] ?? 0;
+          const selected = category === cat.key;
+          return (
+            <button
+              key={cat.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className={'notif-cat-pill' + (selected ? ' is-active' : '')}
+              onClick={() => setCategory(cat.key)}
+            >
+              <span>{cat.label}</span>
+              {count > 0 && <em className="notif-cat-count">{count > 99 ? '99+' : count}</em>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="notif-list-scroll">
+        {query.isPending && !data ? (
+          <div className="notif-empty-state">
+            <p className="muted">正在读取通知…</p>
+          </div>
+        ) : query.error && !data ? (
+          <div className="notif-empty-state">
+            <p className="error">{query.error.message}</p>
+            <button type="button" className="button-soft" onClick={() => void query.refetch()}>
+              重试
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="notif-empty-state">
+            <span className="notif-empty-icon" aria-hidden="true">
+              <BellOff size={22} />
+            </span>
+            <b>{category === 'all' ? '暂无站内通知' : '该分类暂无通知'}</b>
+            <small>影片入库、订阅追更、申请审核与系统告警会实时汇总在这里。</small>
+          </div>
+        ) : (
+          <ul className="notif-list" role="list">
+            {items.map(item => (
+              <li
+                key={item.id}
+                className={`notif-item is-cat-${item.category} is-lvl-${item.level}${item.is_read ? ' is-read' : ' is-unread'}`}
+              >
+                <button
+                  type="button"
+                  className="notif-item-body-btn"
+                  onClick={() => void handleItemClick(item)}
+                >
+                  <span className={`notif-item-icon is-cat-${item.category} is-lvl-${item.level}`}>
+                    <CategoryIcon category={item.category} />
+                  </span>
+                  <div className="notif-item-copy">
+                    <div className="notif-item-top">
+                      {!item.is_read && <i className="notif-unread-dot" aria-label="未读" />}
+                      <strong title={item.title}>{item.title}</strong>
+                      <time dateTime={new Date(item.created_at * 1000).toISOString()} title={formatFullTime(item.created_at)}>
+                        {formatRelativeTime(item.created_at)}
+                      </time>
+                    </div>
+                    {item.body && <p className="notif-item-desc">{item.body}</p>}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="notif-item-delete"
+                  aria-label={`删除通知：${item.title}`}
+                  title="删除此条通知"
+                  disabled={deletingIds.includes(item.id)}
+                  onClick={e => void handleDeleteOne(e, item)}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className={`notif-center-wrap notif-center-wrap--${variant}`} ref={wrapRef}>
-      <button
-        type="button"
-        className={triggerClass + (open ? ' is-open' : '')}
-        aria-label={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
-        title="通知中心"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-controls="notif-center-popover"
-        onClick={handleToggle}
-      >
-        <Bell size={variant === 'xiaoying' ? 18 : 19} strokeWidth={1.9} aria-hidden="true" />
-        {unreadCount > 0 && (
-          <span className="notif-unread-badge" aria-hidden="true">
-            {badgeText}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div
-          id="notif-center-popover"
-          role="dialog"
-          aria-label="通知中心"
-          className="notif-center-popover glass-pop liquid-glass-strong is-open"
+      {renderTrigger ? (
+        renderTrigger({open, unreadCount, toggle: handleToggle, popoverId})
+      ) : (
+        <button
+          type="button"
+          className={triggerClass + (open ? ' is-open' : '')}
+          aria-label={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
+          title="通知中心"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-controls={popoverId}
+          onClick={handleToggle}
         >
-          <div className="notif-popover-head">
-            <div className="notif-popover-title-wrap">
-              <h3>通知中心</h3>
-              {unreadCount > 0 && (
-                <span className="notif-head-unread">{unreadCount > 99 ? '99+' : unreadCount} 条未读</span>
-              )}
-            </div>
-            <div className="notif-popover-tools">
-              <button
-                type="button"
-                className="notif-tool-btn"
-                disabled={busyAction || unreadCount === 0}
-                title="全部标为已读"
-                onClick={() => void handleMarkAllRead()}
-              >
-                <CheckCheck size={14} aria-hidden="true" />
-                <span>全部已读</span>
-              </button>
-              <button
-                type="button"
-                className="notif-tool-btn is-danger"
-                disabled={busyAction || items.length === 0}
-                title="清空通知"
-                onClick={() => void handleClearAll()}
-              >
-                <Trash2 size={13} aria-hidden="true" />
-                <span>清空</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="notif-cat-tabs" role="tablist" aria-label="通知分类">
-            {visibleCategories.map(cat => {
-              const count = cat.key === 'all' ? unreadCount : categoryCounts[cat.key] ?? 0;
-              const selected = category === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  className={'notif-cat-pill' + (selected ? ' is-active' : '')}
-                  onClick={() => setCategory(cat.key)}
-                >
-                  <span>{cat.label}</span>
-                  {count > 0 && <em className="notif-cat-count">{count > 99 ? '99+' : count}</em>}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="notif-list-scroll">
-            {query.isPending && !data ? (
-              <div className="notif-empty-state">
-                <p className="muted">正在读取通知…</p>
-              </div>
-            ) : query.error && !data ? (
-              <div className="notif-empty-state">
-                <p className="error">{query.error.message}</p>
-                <button type="button" className="button-soft" onClick={() => void query.refetch()}>
-                  重试
-                </button>
-              </div>
-            ) : items.length === 0 ? (
-              <div className="notif-empty-state">
-                <span className="notif-empty-icon" aria-hidden="true">
-                  <BellOff size={22} />
-                </span>
-                <b>{category === 'all' ? '暂无站内通知' : '该分类暂无通知'}</b>
-                <small>影片入库、订阅追更、申请审核与系统告警会实时汇总在这里。</small>
-              </div>
-            ) : (
-              <ul className="notif-list" role="list">
-                {items.map(item => (
-                  <li
-                    key={item.id}
-                    className={`notif-item is-cat-${item.category} is-lvl-${item.level}${item.is_read ? ' is-read' : ' is-unread'}`}
-                  >
-                    <button
-                      type="button"
-                      className="notif-item-body-btn"
-                      onClick={() => void handleItemClick(item)}
-                    >
-                      <span className={`notif-item-icon is-cat-${item.category} is-lvl-${item.level}`}>
-                        <CategoryIcon category={item.category} />
-                      </span>
-                      <div className="notif-item-copy">
-                        <div className="notif-item-top">
-                          {!item.is_read && <i className="notif-unread-dot" aria-label="未读" />}
-                          <strong title={item.title}>{item.title}</strong>
-                          <time dateTime={new Date(item.created_at * 1000).toISOString()} title={formatFullTime(item.created_at)}>
-                            {formatRelativeTime(item.created_at)}
-                          </time>
-                        </div>
-                        {item.body && <p className="notif-item-desc">{item.body}</p>}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      className="notif-item-delete"
-                      aria-label={`删除通知：${item.title}`}
-                      title="删除此条通知"
-                      disabled={deletingIds.includes(item.id)}
-                      onClick={e => void handleDeleteOne(e, item)}
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+          <Bell size={variant === 'xiaoying' ? 18 : 19} strokeWidth={1.9} aria-hidden="true" />
+          {unreadCount > 0 && (
+            <span className="notif-unread-badge" aria-hidden="true">
+              {badgeText}
+            </span>
+          )}
+        </button>
       )}
+
+      {open &&
+        (usePortal
+          ? createPortal(
+              <div className="notif-portal-root">
+                <div className="notif-portal-backdrop" onClick={closePanel} aria-hidden="true" />
+                {popoverPanel}
+              </div>,
+              document.body
+            )
+          : popoverPanel)}
     </div>
   );
 }

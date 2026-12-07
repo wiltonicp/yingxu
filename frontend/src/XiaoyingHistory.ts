@@ -1,8 +1,50 @@
 import type {Media} from './api';
 import {isEmbyId,tmdbPoster,type PosterRecord} from './XiaoyingSubscriptions';
 
+export type ShareSeasonOption={season_number:number;name:string;episode_count?:number};
+export type ShareCandidate=Media&{seasons?:ShareSeasonOption[]};
+export type ShareSummary={
+ code:string;
+ root_name?:string;
+ video_count?:number;
+ total_files?:number;
+ total_size?:number|null;
+ sample_files?:string[];
+ specs?:string[];
+ reason?:string;
+ season?:number|null;
+ target_path?:string|null;
+ job_id?:number|null;
+ transfer_status?:string;
+ organize_status?:string;
+ skipped_existing?:boolean;
+ already_transferred?:boolean;
+ already_queued?:boolean;
+ received_count?:number;
+ reused_video_count?:number;
+ auto_confirmed?:boolean;
+ needs_password?:boolean;
+ password_invalid?:boolean;
+};
 export type Resource={source:string;title:string;size:number|string|null;specs:string[];points:number;target?:string|null;action?:string|null};
-export type Result={state:string;message:string;media?:Media;items?:Media[];resources?:Resource[];context?:string;action?:string;subscribe?:string;subscribe_quality?:string|null;missing?:string[];sources?:Record<string,string>;playback?:{path:string;url?:string};needsRecheck?:boolean};
+export type Result={
+ state:string;
+ message:string;
+ error_code?:string;
+ media?:ShareCandidate;
+ items?:ShareCandidate[];
+ resources?:Resource[];
+ context?:string;
+ action?:string;
+ subscribe?:string;
+ subscribe_quality?:string|null;
+ missing?:string[];
+ sources?:Record<string,string>;
+ playback?:{path:string;url?:string};
+ share?:ShareSummary;
+ season_options?:ShareSeasonOption[];
+ needsRecheck?:boolean;
+};
 export type Ack={state:string;action?:string;message?:string;job_id?:number;id?:number;status?:string;quality?:string};
 export type RecordPanel='subscriptions'|'latest';
 export type Reply={kind:'waiting';message:string}|{kind:'result';result:Result}|{kind:'error';message:string}|{kind:'receipt';ack:Ack;display?:string}|{kind:'records';panel:RecordPanel;items:PosterRecord[]};
@@ -10,20 +52,72 @@ export type Turn={id:number;user?:string;reply:Reply;selected?:number;restored?:
 
 const VERSION=2, LIMIT=120, MAX_CHARS=2_000_000;
 const hidden='［已隐藏链接、凭证或内部路径］';
-const privateText=/(?:https?\s*[:：]|:\/\/|www\.|magnet\s*:|ed2k\s*:|[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|cn|io|top|xyz|app|tv|local|internal|invalid)(?![\w.])|\b(?:bearer|api[ _-]?key|token|cookie|password|secret|citation_token|authorization)\b|(?:签名|signature|sessionid|凭证)\s*[:：=]|密码|私有链接|提取码|(?:sk|ghp)[-_][\w-]+|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{48,}|[\w.-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d{1,3}\.){3}\d{1,3}\b|[a-z]:[\\/]|\\\\|(?:^|[\s（(“"'：:=])\/(?!找片(?:\s|$)|订阅$|入库记录$)[\w\p{L}.%-]+|\b(?:[\w.-]+[\\/]){2,}[\w.-]+)/iu;
+const share115Text=/(?:https?:\/\/)?(?:(?:www\.)?(?:115\.com|115cdn\.com|anxia\.com|115vod\.com)\/s\/|share\.115\.com\/)[A-Za-z0-9]+/i;
+const privateText=/(?:https?\s*[:：]|:\/\/|www\.|magnet\s*:|ed2k\s*:|[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|cn|io|top|xyz|app|tv|local|internal|invalid)(?![\w.])|\b(?:bearer|api[ _-]?key|token|cookie|password|secret|citation_token|authorization)\b|(?:签名|signature|sessionid|凭证)\s*[:：=]|密码|私有链接|提取码|(?:sk|ghp)[-_][\w-]+|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{48,}|[\w.-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d{1,3}\.){3}\d{1,3}\b|[a-z]:[\\/]|\\\\|(?:^|[\s（(“"'：:=])\/(?!找片(?:\s|$)|订阅$|入库记录$|帮助$|help$)[\w\p{L}.%-]+|\b(?:[\w.-]+[\\/]){2,}[\w.-]+)/iu;
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const texts=(v:unknown,max=1500)=>typeof v==='string'?(privateText.test(v)||/[\u0000-\u0008\u000b-\u001f]/.test(v)?hidden:v.slice(0,max)):'';
+const safeCloudLabel=(v:unknown,max=200)=>typeof v==='string'&&!/[\u0000-\u0008\u000b-\u001f]/.test(v)&&!/(?:https?:\/\/|bearer|api[_-]?key|cookie|password|secret|\beyJ)/i.test(v)?v.slice(0,max):'';
+const userText=(v:unknown,max=300)=>{
+ if(typeof v!=='string')return '';
+ if(share115Text.test(v))return '发送了 115 分享链接';
+ return texts(v,max);
+};
 const list=(v:unknown,max:number)=>Array.isArray(v)?v.slice(0,max):[];
 const kind=(v:unknown):Media['media_type']=>v==='movie'?'movie':'tv';
 const year=(v:unknown)=>typeof v==='string'&&/^\d{4}$/.test(v)?v:'';
+const tmdbId=(v:unknown)=>typeof v==='string'&&/^[1-9][0-9]{0,11}$/.test(v)?v:'';
 const count=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:0;
+const optCount=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:undefined;
+
+function seasonOptions(v:unknown):ShareSeasonOption[]|undefined{
+ const items=list(v,50).flatMap<ShareSeasonOption>(raw=>{
+  const s=obj(raw),num=optCount(s.season_number);
+  if(num===undefined||num<=0)return [];
+  const ep=optCount(s.episode_count);
+  return [{season_number:num,name:safeCloudLabel(s.name,80)||`第 ${num} 季`,...(ep!==undefined?{episode_count:ep}:{})}];
+ });
+ return items.length?items:undefined;
+}
 
 // Display DTOs only. Reproject on both write and read: browser data never
 // supplies action tokens, request identities, routing context, or permissions.
-function media(v:unknown):Media|undefined{
+function media(v:unknown):ShareCandidate|undefined{
  const m=obj(v),title=texts(m.title,300);
- return title?{title,media_type:kind(m.media_type),year:year(m.year),poster:tmdbPoster(m.poster),tmdb_id:''}:undefined;
+ if(!title)return undefined;
+ const seasons=seasonOptions(m.seasons);
+ return {title,media_type:kind(m.media_type),year:year(m.year),poster:tmdbPoster(m.poster),tmdb_id:tmdbId(m.tmdb_id),...(seasons?{seasons}:{})};
 }
+
+function projectShare(v:unknown,admin:boolean):ShareSummary|undefined{
+ if(!admin)return undefined;
+ const s=obj(v),code=typeof s.code==='string'&&/^[A-Za-z0-9]{4,32}$/.test(s.code)?s.code:'';
+ if(!code)return undefined;
+ const out:ShareSummary={code};
+ const root=safeCloudLabel(s.root_name,180);if(root)out.root_name=root;
+ const vc=optCount(s.video_count);if(vc!==undefined)out.video_count=vc;
+ const tf=optCount(s.total_files);if(tf!==undefined)out.total_files=tf;
+ if(typeof s.total_size==='number'&&Number.isFinite(s.total_size)&&s.total_size>=0)out.total_size=s.total_size;
+ const samples=list(s.sample_files,6).map(x=>safeCloudLabel(x,140)).filter(Boolean);
+ if(samples.length)out.sample_files=samples;
+ const specs=list(s.specs,8).map(x=>safeCloudLabel(x,60)).filter(Boolean);
+ if(specs.length)out.specs=specs;
+ const reason=safeCloudLabel(s.reason,40);if(reason)out.reason=reason;
+ const season=optCount(s.season);if(season!==undefined)out.season=season;
+ const target=safeCloudLabel(s.target_path,200);if(target)out.target_path=target;
+ const jid=optCount(s.job_id);if(jid)out.job_id=jid;
+ const ts=safeCloudLabel(s.transfer_status,30);if(ts)out.transfer_status=ts;
+ const os=safeCloudLabel(s.organize_status,30);if(os)out.organize_status=os;
+ if(s.skipped_existing===true)out.skipped_existing=true;
+ if(s.already_transferred===true)out.already_transferred=true;
+ if(s.already_queued===true)out.already_queued=true;
+ const rc=optCount(s.received_count);if(rc!==undefined)out.received_count=rc;
+ const rv=optCount(s.reused_video_count);if(rv!==undefined)out.reused_video_count=rv;
+ if(s.auto_confirmed===true)out.auto_confirmed=true;
+ if(s.needs_password===true)out.needs_password=true;
+ if(s.password_invalid===true)out.password_invalid=true;
+ return out;
+}
+
 function records(v:unknown,panel:RecordPanel):PosterRecord[]{
  return list(v,200).flatMap<PosterRecord>(raw=>{
   const r=obj(raw),title=texts(r.title,300);
@@ -55,20 +149,26 @@ function project(input:unknown,admin:boolean):Turn|undefined{
    break;
   case 'result':{
    const r=obj(data.result);
+   const state=texts(r.state,40);
+   const isShareResult=state.startsWith('share_');
    const resources=admin?list(r.resources,80).map(raw=>{
     const x=obj(raw);
     return {source:texts(x.source,80),title:texts(x.title,400),size:typeof x.size==='number'&&Number.isFinite(x.size)&&x.size>=0?x.size:texts(x.size,80)||null,
      specs:list(x.specs,24).map(s=>texts(s,100)).filter(Boolean),points:count(x.points)};
    }):undefined;
    const sources=admin?Object.fromEntries(Object.entries(obj(r.sources)).filter(([key,value])=>['TG 档案','RE0'].includes(key)&&['not_found','mismatch','unavailable','partial','found'].includes(value as string))) as Record<string,string>:undefined;
-   reply={kind:'result',result:{state:texts(r.state,40),message:texts(r.message),media:media(r.media),
+   const share=projectShare(r.share,admin);
+   const seasons=admin?seasonOptions(r.season_options):undefined;
+   const message=isShareResult?safeCloudLabel(r.message,1500):texts(r.message);
+   reply={kind:'result',result:{state,message,error_code:safeCloudLabel(r.error_code,60)||undefined,media:media(r.media),
     items:list(r.items,20).flatMap(x=>media(x)||[]),missing:list(r.missing,120).map(x=>texts(x,80)).filter(Boolean),
-    resources,sources,needsRecheck:r.needsRecheck===true||!!(r.context||r.action||r.subscribe||r.playback)||admin&&list(r.resources,80).some(x=>!!obj(x).action)}};
+    resources,sources,share,season_options:seasons,
+    needsRecheck:r.needsRecheck===true||!!(r.context||r.action||r.subscribe||r.playback)||admin&&list(r.resources,80).some(x=>!!obj(x).action)}};
    break;
   }
   default:return; // Pending replies are never saved.
  }
- return {id:count(turn.id),user:texts(turn.user,300)||undefined,reply,selected:count(turn.selected)||undefined,restored:true};
+ return {id:count(turn.id),user:userText(turn.user,300)||undefined,reply,selected:count(turn.selected)||undefined,restored:true};
 }
 
 const historyKey=(id:number)=>'yingxu.xiaoying.history.'+id;

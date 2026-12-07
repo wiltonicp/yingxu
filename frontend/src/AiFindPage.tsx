@@ -10,13 +10,18 @@ import {
   ClipboardCheck,
   Compass,
   Flame,
+  FolderInput,
+  HelpCircle,
   Inbox,
+  KeyRound,
+  Link2,
   ListChecks,
   LoaderCircle,
   MessageSquare,
   Moon,
   Search,
   Settings,
+  Sparkles,
   Star,
   Sun,
   X,
@@ -29,7 +34,7 @@ import {api, type Media, type MediaRequest, type Subscription} from './api';
 import './AiFindPage.css';
 import {XiaoyingPosterRecords, latestRecords, subscriptionRecords, type LatestMedia, type PosterRecord} from './XiaoyingSubscriptions';
 import {readXiaoyingPreferences, xiaoyingExpiry} from './XiaoyingPreferences';
-import {clearXiaoyingHistory, readXiaoyingHistory, writeXiaoyingHistory, type Ack, type Result, type Reply, type Turn, type RecordPanel} from './XiaoyingHistory';
+import {clearXiaoyingHistory, readXiaoyingHistory, writeXiaoyingHistory, type Ack, type Result, type Reply, type ShareCandidate, type Turn, type RecordPanel} from './XiaoyingHistory';
 
 type Task = {title: string; state: string; job_id?: number; at: number};
 type RankingItem = Media & {overview?: string; score?: number | null};
@@ -114,8 +119,18 @@ const shortcuts = [
   {name: '任务', alias: 'renwu', title: '任务进度', action: 'tasks', hint: '查看提交、转存、整理和审核进度', color: '#0EA5E9'},
   {name: '排行榜', alias: 'paihangbang', title: '本周热榜', action: 'ranking', hint: '查看 TMDB 本周热门影视', color: '#FF9500'},
   {name: '待审核', alias: 'daishenhe', title: '待审核申请', action: 'reviews', hint: '查看待审核的订阅申请', color: '#AF52DE'},
+  {name: '帮助', alias: 'help', title: '使用帮助', action: 'help', hint: '查看找片、订阅与 115 分享链接转存入库说明', color: '#0A84FF'},
   {name: '清空', alias: 'qingkong', title: '清空对话', action: 'clear', hint: '只清除本地对话，不取消任务', color: '#8E8E93'},
 ] as const;
+
+const share115Pattern = /(?:https?:\/\/)?(?:(?:www\.)?(?:115\.com|115cdn\.com|anxia\.com|115vod\.com)\/s\/|share\.115\.com\/)[A-Za-z0-9]+/i;
+
+function formatBytes(size?: number | null) {
+  if (typeof size !== 'number' || !Number.isFinite(size) || size <= 0) return '';
+  if (size >= 1024 ** 3) return (size / 1024 ** 3).toFixed(2) + ' GiB';
+  if (size >= 1024 ** 2) return (size / 1024 ** 2).toFixed(1) + ' MiB';
+  return Math.max(1, Math.round(size / 1024)) + ' KiB';
+}
 
 function searchError(error: unknown) {
   const detail = error instanceof Error ? error.message : '';
@@ -123,7 +138,9 @@ function searchError(error: unknown) {
     '选择或确认已失效，请重新搜索': '这次选择过期了。请重新找片，再选一次。',
     '请先搜索，再选择候选作品': '小映还没有候选清单。请先告诉我片名。',
     '该序号不在候选中': '这个序号不在候选清单里。请选一个现有序号。',
-    '请只输入片名和筛选条件，不要输入链接或凭证': '请不要在对话里发链接或凭证；找片时只要告诉小映片名和筛选条件。',
+    '当前状态不支持候选项选择': '当前对话状态不支持点选候选，请重新发送消息或 115 分享链接。',
+    '请只输入片名和筛选条件，不要输入链接或凭证': '请不要在对话里发非 115 链接或凭证；找片时告诉小映片名和筛选条件，转存入库可直接粘贴 115 分享链接。',
+    '仅管理员可执行 115 分享转存与整理入库；如需观影，可直接告诉小映片名提交订阅申请。': detail,
     '小映还没启用，或模型还没配置好。请联系管理员。': detail,
     '小映管家尚未启用（服务端环境变量 YINGXU_AI_FIND_ENABLED 未开启）。': detail,
     '小映管家尚未启用，请联系管理员开启。': detail,
@@ -166,11 +183,15 @@ function Poster({media}: {media: Media}) {
   );
 }
 
-function MediaName({media}: {media: Media}) {
+function MediaName({media}: {media: ShareCandidate}) {
   return (
     <span className="af-candidate-name">
       <strong>{media.title}</strong>
-      <small>{media.year || '年份未知'} · {media.media_type === 'movie' ? '电影' : '剧集'}</small>
+      <small>
+        {media.year || '年份未知'} · {media.media_type === 'movie' ? '电影' : '剧集'}
+        {media.tmdb_id ? ` · TMDB #${media.tmdb_id}` : ''}
+        {media.seasons?.length ? ` · 共 ${media.seasons.length} 季` : ''}
+      </small>
     </span>
   );
 }
@@ -688,6 +709,29 @@ export default function AiFindPage({
       ? latestConversation.reply.result
       : undefined;
 
+  const trackedShareJobIds = admin
+    ? turns
+        .map(t => (t.reply.kind === 'result' && t.reply.result.state === 'share_transferred' ? t.reply.result.share?.job_id : undefined))
+        .filter((x): x is number => typeof x === 'number' && x > 0)
+    : [];
+  const shareTasksQuery = useQuery({
+    queryKey: ['ai-find-tasks', account],
+    queryFn: () => api<{items: Task[]}>('/ai-find/tasks'),
+    enabled: admin && trackedShareJobIds.length > 0 && !panel && !atHome,
+    refetchInterval: query => {
+      const items = query.state.data?.items || [];
+      const hasLive = trackedShareJobIds.some(jid => {
+        const match = items.find(item => item.job_id === jid);
+        return !match || ['queued', 'accepted', 'transferring', 'transferred', 'organizing'].includes(match.state);
+      });
+      return hasLive ? 4000 : false;
+    },
+  });
+  const liveTaskByJobId = new Map<number, Task>();
+  for (const item of shareTasksQuery.data?.items || []) {
+    if (typeof item.job_id === 'number') liveTaskByJobId.set(item.job_id, item);
+  }
+
   const commandText = text.trimStart();
   const commands = shortcuts.filter(item => admin || item.action !== 'reviews');
   const querySlice = commandText.startsWith('/') ? commandText.slice(1) : '';
@@ -864,26 +908,92 @@ export default function AiFindPage({
     );
   }
 
+  function notifyShareOutcome(found: Result) {
+    if (found.state !== 'share_transferred') return;
+    if (found.share?.skipped_existing) {
+      showToast('媒体库已有相同内容，已跳过重复转存', 'info');
+    } else if (found.share?.already_transferred) {
+      showToast('该分享此前已转存，未重复操作', 'info');
+    } else if (found.share?.transfer_status === 'queued') {
+      showToast('已加入 115 转存队列', 'success');
+    } else {
+      showToast('115 转存成功，已触发自动整理入库', 'success');
+    }
+    void Promise.all([
+      cache.invalidateQueries({queryKey: ['jobs']}),
+      cache.invalidateQueries({queryKey: ['overview']}),
+      cache.invalidateQueries({queryKey: ['ai-find-tasks']}),
+      cache.invalidateQueries({queryKey: ['processing-status']}),
+    ]);
+  }
+
+  async function selectShareChoice(position: number, season?: number, cancel?: boolean) {
+    if (inFlight.current || !current?.context) return;
+    const picked = current.items?.[position - 1];
+    const userLabel = cancel
+      ? '取消转存'
+      : season !== undefined
+        ? picked
+          ? `确认《${picked.title}》第 ${season} 季`
+          : `第 ${season} 季`
+        : picked
+          ? `确认《${picked.title}》${picked.year ? `（${picked.year}）` : ''}`
+          : `第 ${position} 个`;
+    const waitMsg = cancel ? '好的，正在取消本次 115 分享处理…' : '小映正在按你的确认执行 115 转存与入库…';
+    const id = append(waitMsg, userLabel, cancel ? undefined : position);
+    try {
+      const found = await api<Result>('/ai-find/select', 'POST', {
+        token: current.context,
+        position,
+        ...(season !== undefined ? {season} : {}),
+        ...(cancel ? {cancel: true} : {}),
+      });
+      replace(id, {kind: 'result', result: found});
+      notifyShareOutcome(found);
+    } catch (e) {
+      replace(id, {kind: 'error', message: searchError(e)});
+    } finally {
+      inFlight.current = false;
+      setRunning(false);
+    }
+  }
+
   async function fetchSearch(value: string, position?: number) {
     if (inFlight.current) return;
+    if (position !== undefined && current?.state === 'share_confirm') {
+      await selectShareChoice(position);
+      return;
+    }
     const picked = position === undefined ? undefined : current?.items?.[position - 1];
     if (position !== undefined && (!picked || !current?.context)) return;
+    const sharePending = current?.state === 'share_need_password' || current?.state === 'share_confirm';
     const ordinal = position === undefined && current?.context ? ordinalText.exec(value)?.[1] : undefined;
     const typedPick = ordinal
       ? current?.items?.[
           (/^\d+$/.test(ordinal) ? Number(ordinal) : '一二三四五六七八九十'.indexOf(ordinal === '两' ? '二' : ordinal) + 1) - 1
         ]
       : undefined;
+    const isSharePaste = position === undefined && share115Pattern.test(value);
+    const waitingText = isSharePaste
+      ? '小映正在只读解析 115 分享并识别影视信息…'
+      : current?.state === 'share_need_password'
+        ? '小映正在使用提取码读取 115 分享内容…'
+        : current?.state === 'share_confirm'
+          ? '小映正在核对你的确认并处理 115 分享…'
+          : picked || ordinal
+            ? versionWaiting(picked ?? typedPick)
+            : '小映正在看你的消息…';
     const id = append(
-      picked || ordinal ? versionWaiting(picked ?? typedPick) : '小映正在看你的消息…',
+      waitingText,
       picked ? `《${picked.title}》${picked.year ? `（${picked.year}）` : ''}` : value,
       position
     );
     if (!picked) setText('');
     try {
+      const forwardContext = sharePending || Boolean(ordinal) ? current?.context : undefined;
       const found = picked
         ? await api<Result>('/ai-find/select', 'POST', {token: current?.context, position})
-        : await api<Result>('/ai-find/search', 'POST', {text: value, context: ordinal ? current?.context : undefined});
+        : await api<Result>('/ai-find/search', 'POST', {text: value, context: forwardContext});
       const matchedIdx =
         ordinal && found.media
           ? current?.items?.findIndex(
@@ -897,6 +1007,7 @@ export default function AiFindPage({
           ? {id: latestConversation.id, index: matchedIdx + 1}
           : undefined
       );
+      notifyShareOutcome(found);
     } catch (e) {
       replace(id, {kind: 'error', message: searchError(e)});
     } finally {
@@ -945,12 +1056,44 @@ export default function AiFindPage({
     }
   }
 
+  function showHelpTurn(userLabel = '/帮助') {
+    touch();
+    following.current = true;
+    returnScroll.current = null;
+    recordTurn.current = undefined;
+    setPanel(undefined);
+    setAtHome(false);
+    const id = ++sequence.current;
+    setTurns(previous => [
+      ...previous,
+      {
+        id,
+        user: userLabel,
+        reply: {
+          kind: 'result',
+          result: {
+            state: 'help',
+            message: admin
+              ? '我是小映，你可以直接用自然语言和我对话，或者直接把 115 分享链接发给我：'
+              : '我是小映，你可以直接用自然语言找片、查馆藏或提交订阅申请：',
+          },
+        },
+      },
+    ]);
+  }
+
   function command(item: (typeof shortcuts)[number]) {
     setDismissed(true);
     setSlashForced(false);
     setCommandError('');
     if (item.action === 'find') {
       setText('/找片 ');
+      input.current?.focus();
+      return;
+    }
+    if (item.action === 'help') {
+      setText('');
+      showHelpTurn('/' + item.name);
       input.current?.focus();
       return;
     }
@@ -978,7 +1121,8 @@ export default function AiFindPage({
         void fetchSearch('找片：' + find[1].trim());
         return;
       }
-      const exact = commands.find(item => '/' + item.name === value);
+      const lower = value.toLowerCase();
+      const exact = commands.find(item => '/' + item.name === value || '/' + item.alias === lower);
       if (exact) {
         command(exact);
         return;
@@ -1134,7 +1278,9 @@ export default function AiFindPage({
             </div>
             <h1 className="hero-title">你好，我是小映</h1>
             <p>
-              今天想看什么？告诉我片名、年份，或想补的季集。输入
+              {admin
+                ? '今天想看什么？告诉我片名、年份，或直接粘贴 115 分享链接智能转存入库。输入'
+                : '今天想看什么？告诉我片名、年份，或想补的季集。输入'}
               <kbd className="af-kbd">/</kbd>
               可以打开快捷指令。
             </p>
@@ -1202,24 +1348,220 @@ export default function AiFindPage({
 
                       {result && (
                         <section
-                          className="af-result liquid-glass-strong"
+                          className={'af-result liquid-glass-strong' + (result.state.startsWith('share_') ? ' af-share-card' : '')}
                           aria-live={active ? 'polite' : undefined}
                         >
-                          {!result.media && <div className="af-bubble-sender">小映管家</div>}
+                          {!result.media && (
+                            <div className="af-bubble-sender">
+                              {result.state === 'share_need_password' ? (
+                                <span className="af-share-sender">
+                                  <KeyRound size={13} aria-hidden="true" /> 115 分享 · 需要提取码
+                                </span>
+                              ) : result.state === 'share_confirm' ? (
+                                <span className="af-share-sender">
+                                  <Sparkles size={13} aria-hidden="true" /> 115 分享识别 · 待确认
+                                </span>
+                              ) : result.state === 'share_error' || result.state === 'share_needs_config' ? (
+                                <span className="af-share-sender">
+                                  <Link2 size={13} aria-hidden="true" /> 115 分享处理
+                                </span>
+                              ) : result.state === 'share_cancelled' ? (
+                                <span className="af-share-sender">
+                                  <Link2 size={13} aria-hidden="true" /> 115 分享 · 已取消
+                                </span>
+                              ) : result.state === 'help' ? (
+                                <span className="af-share-sender">
+                                  <HelpCircle size={13} aria-hidden="true" /> 小映使用帮助
+                                </span>
+                              ) : (
+                                '小映管家'
+                              )}
+                            </div>
+                          )}
                           {result.media ? (
                             <div className="af-identity">
                               <Poster media={result.media} />
                               <div>
-                                <p className="af-kicker">影视详情</p>
+                                <p className="af-kicker">
+                                  {result.state === 'share_transferred'
+                                    ? result.share?.skipped_existing
+                                      ? '115 分享 · 馆藏已存在'
+                                      : result.share?.auto_confirmed
+                                        ? '115 分享 · 智能转存入库'
+                                        : '115 分享 · 已确认转存入库'
+                                    : result.state === 'share_confirm'
+                                      ? '115 分享识别 · 请确认'
+                                      : result.state === 'share_needs_config'
+                                        ? '115 分享 · 待配置目录'
+                                        : result.state === 'share_error'
+                                          ? '115 分享 · 转存受阻'
+                                          : '影视详情'}
+                                </p>
                                 <h1>{result.media.title}</h1>
                                 <small>
                                   {result.media.year || '年份未知'} · {result.media.media_type === 'movie' ? '电影' : '剧集'}
+                                  {result.media.tmdb_id ? ` · TMDB #${result.media.tmdb_id}` : ''}
+                                  {result.share?.season != null ? ` · 第 ${result.share.season} 季` : ''}
                                 </small>
                                 <p className="af-note">{result.message}</p>
                               </div>
                             </div>
                           ) : (
                             <p className="af-message">{result.message}</p>
+                          )}
+
+                          {result.state === 'help' && (
+                            <ul className="af-help-list">
+                              <li>
+                                <strong>精准找片与补集</strong>
+                                <span>直接输入片名、年份、画质或季集，例如「星际穿越 4K」或「凡人修仙传 第1季」。</span>
+                              </li>
+                              {admin && (
+                                <li>
+                                  <strong>115 分享链接转存入库</strong>
+                                  <span>直接粘贴 115 分享链接（兼容 115.com / 115cdn.com / anxia.com 及提取码），小映先只读识别影视信息，高置信度直接转存并触发整理入库，不确定时提供带海报候选卡片供你确认。</span>
+                                </li>
+                              )}
+                              <li>
+                                <strong>快捷指令</strong>
+                                <span>输入 <kbd className="af-kbd">/</kbd> 可快速查看订阅、最近入库、任务进度、本周热门榜或清空本地对话。</span>
+                              </li>
+                            </ul>
+                          )}
+
+                          {result.share && (result.share.root_name || result.share.video_count) && (
+                            <div className="af-share-overview">
+                              <div className="af-share-meta">
+                                {result.share.root_name && (
+                                  <span className="af-share-chip af-share-chip--root" title={result.share.root_name}>
+                                    <FolderInput size={13} aria-hidden="true" />
+                                    <span>{result.share.root_name}</span>
+                                  </span>
+                                )}
+                                {typeof result.share.video_count === 'number' && result.share.video_count > 0 && (
+                                  <span className="af-share-chip">共 {result.share.video_count} 个视频</span>
+                                )}
+                                {formatBytes(result.share.total_size) && (
+                                  <span className="af-share-chip">{formatBytes(result.share.total_size)}</span>
+                                )}
+                                {result.share.specs?.map(spec => (
+                                  <span key={spec} className="af-share-chip af-share-chip--spec">
+                                    {spec}
+                                  </span>
+                                ))}
+                              </div>
+                              {result.state === 'share_confirm' && !!result.share.sample_files?.length && (
+                                <ul className="af-share-files" aria-label="分享内的示例视频文件">
+                                  {result.share.sample_files.slice(0, 3).map((fname, idx) => (
+                                    <li key={idx} title={fname}>
+                                      {fname}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          )}
+
+                          {result.state === 'share_transferred' && result.share && (() => {
+                            const liveTask = result.share.job_id ? liveTaskByJobId.get(result.share.job_id) : undefined;
+                            const liveState = liveTask?.state;
+                            const transferBadge =
+                              liveState === 'failed'
+                                ? {text: '转存失败', color: '#FF3B30'}
+                                : liveState === 'needs_check'
+                                  ? {text: '待核对', color: '#FF9500'}
+                                  : liveState === 'transferring'
+                                    ? {text: '转存中', color: '#007AFF'}
+                                    : result.share.skipped_existing
+                                      ? {text: '已跳过重复', color: '#5856D6'}
+                                      : result.share.transfer_status === 'queued' && !liveState
+                                        ? {text: '排队中', color: '#007AFF'}
+                                        : {text: '已转存', color: '#34C759'};
+                            const organizeBadge =
+                              liveState === 'organized' || result.share.organize_status === 'succeeded'
+                                ? {text: '已整理入库', color: '#34C759'}
+                                : liveState === 'organizing'
+                                  ? {text: '正在整理入库', color: '#5856D6'}
+                                  : liveState === 'organize_failed'
+                                    ? {text: '整理异常', color: '#FF3B30'}
+                                    : liveState === 'needs_check'
+                                      ? {text: '结果待核对', color: '#FF9500'}
+                                      : liveState === 'failed'
+                                        ? {text: '未开始', color: '#8E8E93'}
+                                        : result.share.transfer_status === 'queued'
+                                          ? {text: '转存后自动整理', color: '#007AFF'}
+                                          : {text: '已触发自动整理', color: '#5856D6'};
+                            return (
+                              <>
+                                <div className="af-share-status-grid">
+                                  <div className="af-share-stat">
+                                    <span className="af-share-stat-label">转存目录</span>
+                                    <strong className="af-share-stat-val" title={result.share.target_path || ''}>
+                                      {result.share.target_path || '默认待整理目录'}
+                                    </strong>
+                                  </div>
+                                  <div className="af-share-stat">
+                                    <span className="af-share-stat-label">115 转存</span>
+                                    <span
+                                      className="af-stage-badge"
+                                      style={{background: transferBadge.color + '1F', color: transferBadge.color}}
+                                    >
+                                      {transferBadge.text}
+                                    </span>
+                                  </div>
+                                  <div className="af-share-stat">
+                                    <span className="af-share-stat-label">整理入库</span>
+                                    <span
+                                      className="af-stage-badge"
+                                      style={{background: organizeBadge.color + '1F', color: organizeBadge.color}}
+                                    >
+                                      {organizeBadge.text}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="af-result-actions">
+                                  <button
+                                    type="button"
+                                    className="af-inline af-secondary"
+                                    onClick={() => changePanel('tasks')}
+                                  >
+                                    <ListChecks size={16} aria-hidden="true" /> 查看任务进度
+                                  </button>
+                                  {admin && result.share.job_id && (
+                                    <Link className="af-inline-link af-share-action-link" to={`/jobs?job=${result.share.job_id}`}>
+                                      查看任务 #{result.share.job_id} →
+                                    </Link>
+                                  )}
+                                  {admin && liveState === 'organize_failed' && (
+                                    <Link className="af-inline-link af-share-action-link" to="/processing-records">
+                                      查看整理记录 →
+                                    </Link>
+                                  )}
+                                </div>
+                              </>
+                            );
+                          })()}
+
+                          {result.state === 'share_confirm' && !!result.season_options?.length && (
+                            <div className="af-season-section">
+                              <p className="af-season-label">请选择对应季号：</p>
+                              <div className="af-season-pills">
+                                {result.season_options.map(opt => (
+                                  <button
+                                    key={opt.season_number}
+                                    type="button"
+                                    className="af-season-pill"
+                                    disabled={!actionable || busy || !result.context}
+                                    onClick={() => void selectShareChoice(1, opt.season_number)}
+                                  >
+                                    <strong>第 {opt.season_number} 季</strong>
+                                    {typeof opt.episode_count === 'number' && opt.episode_count > 0 && (
+                                      <span>{opt.episode_count} 集</span>
+                                    )}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
                           )}
 
                           {result.playback && (
@@ -1238,7 +1580,7 @@ export default function AiFindPage({
 
                           {!!result.missing?.length && <p className="af-missing">待补集数：{result.missing.join('、')}</p>}
 
-                          {!!result.items?.length && (
+                          {!!result.items?.length && !(result.state === 'share_confirm' && result.items.length === 1 && result.media) && (
                             <ol className="af-candidates">
                               {result.items.map((media, i) => (
                                 <li key={i}>
@@ -1263,6 +1605,70 @@ export default function AiFindPage({
                                 </li>
                               ))}
                             </ol>
+                          )}
+
+                          {!turn.restored && result.state === 'share_confirm' && result.context && (
+                            <div className="af-share-footer">
+                              <p className="af-share-hint">也可以直接打字回复，如「第1个」「确认是片名第2季」或「取消」。</p>
+                              <div className="af-result-actions">
+                                {result.items?.length === 1 && !result.season_options?.length && (
+                                  <button
+                                    type="button"
+                                    className="af-primary"
+                                    disabled={!actionable || busy}
+                                    onClick={() => void selectShareChoice(1)}
+                                  >
+                                    确认是这部，立即转存并入库
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="af-secondary"
+                                  disabled={!actionable || busy}
+                                  onClick={() => void selectShareChoice(1, undefined, true)}
+                                >
+                                  取消转存
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {!turn.restored && result.state === 'share_need_password' && result.context && (
+                            <div className="af-result-actions">
+                              <button
+                                type="button"
+                                className="af-secondary"
+                                disabled={!actionable || busy}
+                                onClick={() => void selectShareChoice(1, undefined, true)}
+                              >
+                                取消本次处理
+                              </button>
+                            </div>
+                          )}
+
+                          {admin && (result.state === 'share_error' || result.state === 'share_needs_config') && (
+                            <div className="af-result-actions">
+                              {(result.error_code === 'drive115_not_connected' || result.error_code === 'drive115_auth_expired') && (
+                                <Link className="af-inline-link af-share-action-link" to="/settings/drive115">
+                                  前往 115 网盘设置 →
+                                </Link>
+                              )}
+                              {(result.error_code === 'tmdb_not_configured' || result.error_code === 'tmdb_auth_failed') && (
+                                <Link className="af-inline-link af-share-action-link" to="/settings/tmdb">
+                                  前往 TMDB 设置 →
+                                </Link>
+                              )}
+                              {(result.state === 'share_needs_config' || result.error_code === 'target_not_configured' || result.error_code === 'overlapping_directory_tree') && (
+                                <Link className="af-inline-link af-share-action-link" to="/processing">
+                                  前往整理目录设置 →
+                                </Link>
+                              )}
+                              {result.share?.job_id && (
+                                <Link className="af-inline-link af-share-action-link" to={`/jobs?job=${result.share.job_id}`}>
+                                  查看任务 #{result.share.job_id} →
+                                </Link>
+                              )}
+                            </div>
                           )}
 
                           {admin && result.sources && (
@@ -1320,7 +1726,11 @@ export default function AiFindPage({
                           )}
 
                           {turn.restored && result.needsRecheck && (
-                            <p className="af-note">这是历史记录。如需继续选择或提交，请重新找片并核对后再确认。</p>
+                            <p className="af-note">
+                              {result.state.startsWith('share_')
+                                ? '这是历史记录。如需继续操作，请重新发送 115 分享链接。'
+                                : '这是历史记录。如需继续选择或提交，请重新找片并核对后再确认。'}
+                            </p>
                           )}
 
                           {!turn.restored &&
@@ -1456,7 +1866,7 @@ export default function AiFindPage({
                 aria-activedescendant={menuOpen && matching.length ? 'af-command-' + highlight : undefined}
                 autoComplete="off"
                 enterKeyHint="send"
-                maxLength={300}
+                maxLength={1000}
                 value={text}
                 onKeyDown={navigateCommands}
                 onCompositionStart={() => {
@@ -1474,7 +1884,7 @@ export default function AiFindPage({
                   setIndex(0);
                   setCommandError('');
                 }}
-                placeholder="给小映发消息，或输入 /"
+                placeholder={admin ? '给小映发消息、粘贴 115 链接，或输入 /' : '给小映发消息，或输入 /'}
               />
 
               <button

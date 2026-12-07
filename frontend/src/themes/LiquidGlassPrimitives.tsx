@@ -27,7 +27,7 @@ export function BrandLensMark({size = 'sm'}: {size?: 'sm' | 'lg'}) {
     <span className={`ios-lens-mark ios-lens-mark--${size}`} aria-hidden="true">
       <img
         className="ios-lens-mark-img"
-        src="/yingxu-logo.svg?v=3"
+        src="/yingxu-logo.svg?v=4"
         alt=""
         width={dimension}
         height={dimension}

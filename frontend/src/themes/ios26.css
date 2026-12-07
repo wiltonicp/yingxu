@@ -201,6 +201,11 @@ body {
 .ambient-stage {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  min-height: 100lvh;
+  min-height: max(100lvh, 100dvh, calc(100% + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px))));
   pointer-events: none;
   overflow: hidden;
   z-index: 0;
@@ -386,44 +391,34 @@ body {
   align-items: center;
   justify-content: center;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   flex-shrink: 0;
-  background: #0E1322;
-  box-shadow: 0 2px 8px rgba(10, 15, 31, 0.28),
-    0 0 0 0.5px rgba(255, 255, 255, 0.16);
-}
-
-.ios-lens-mark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 1px 0.8px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0.8px rgba(0, 0, 0, 0.24);
-  pointer-events: none;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ios-lens-mark-img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
+  object-fit: contain;
+  border-radius: 0;
+  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.16));
 }
 
 .ios-lens-mark--sm {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
 }
 
 .ios-lens-mark--lg {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
-  box-shadow: 0 8px 22px -6px rgba(47, 91, 255, 0.45),
-    0 2px 8px rgba(10, 15, 31, 0.34),
-    0 0 0 0.5px rgba(255, 255, 255, 0.20);
+}
+
+.ios-lens-mark--lg .ios-lens-mark-img {
+  filter: drop-shadow(0 6px 14px rgba(14, 165, 233, 0.24))
+    drop-shadow(0 2px 6px rgba(15, 23, 42, 0.16));
 }
 
 /* ============================================================================

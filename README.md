@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.0-2563eb?style=flat-square" alt="版本 1.6.0" />
+  <img src="https://img.shields.io/badge/version-1.6.1-2563eb?style=flat-square" alt="版本 1.6.1" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.0-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.0" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.1-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.1" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.0**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.1**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.0 目标 |
+| 项目 | v1.6.1 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.0`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.0`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.1`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.1`。
 
 部署前请确认：
 
@@ -298,6 +298,13 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.1 小映 115 分享智能入库、移动端专属「我的」与「序 · 折光」品牌升级
+
+- 小映管家新增 115 分享链接智能转存入库：支持直接发送 `115.com/s/...`、`115cdn.com/s/...`、`anxia.com/s/...` 链接及提取码，先只读拉取并识别影视内容；高置信度直接转存并自动整理入库，识别不确定或缺少提取码时主动提问确认（支持海报候选卡片点选或自然语言回复），确认后携带识别结果精准转存入库。
+- 移动端升级专属「我的」页面与二级导航：底栏第 5 槽由旧版「更多」抽屉升级为原生 iOS 液态玻璃专属「我的」页面（`/me`），集成个人资料卡、通知中心与就绪检查快捷磁贴、角色隔离分组列表、外观与小映偏好及暖浅红确认退出胶囊；所有二级页面顶部新增吸顶「← 我的」返回导航条。
+- 真机 iOS 安全区与满屏视觉精修：移除旧版实色顶部遮挡条，全站一级页、二级页吸顶栏与小映顶栏统一适配 `safe-top + 30px` 避开系统渐进模糊带；手机登录页海报与渐变全屏覆盖至状态栏与底部安全区；整理记录移动端状态筛选自然换行无截断。
+- 全新品牌 Logo「序 · 折光」与桌面图标全套升级：全站焕新为方案 C「序 · 折光」纯矢量图标（`/yingxu-logo.svg`），同步更新 32×32 透明圆角 Favicon、全出血无黑边 iOS `apple-touch-icon`（180×180）及全套 PWA 图标（192×192 / 512×512 / maskable 512×512）。
 
 ## v1.6.0 通知中心、全站视觉重构与性能全面升级
 

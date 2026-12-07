@@ -1,14 +1,15 @@
 @layer components {
-.phone-auth-page{position:relative;isolation:isolate;min-height:100svh;min-height:100dvh;min-height:var(--app-visual-height,100dvh);display:flex;justify-content:center;padding:calc(clamp(68px,11svh,110px) + env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(32px,env(safe-area-inset-left,0px));background:#14283e;color:#d5d9df;font-family:var(--font-ios);letter-spacing:0;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.phone-auth-page{position:relative;isolation:isolate;min-height:100svh;min-height:100dvh;display:flex;justify-content:center;padding:calc(var(--app-safe-top,env(safe-area-inset-top,0px)) + 24px) max(28px,var(--app-safe-right,env(safe-area-inset-right,0px))) calc(var(--app-safe-bottom,env(safe-area-inset-bottom,0px)) + 24px) max(28px,var(--app-safe-left,env(safe-area-inset-left,0px)));background:transparent;color:#d5d9df;font-family:var(--font-ios);letter-spacing:0;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.phone-auth-page .desktop-login-backdrop{position:fixed;z-index:-2;inset:0;width:100%;height:100%;min-height:100dvh;min-height:100lvh;min-height:max(100lvh,100dvh,calc(100% + var(--app-safe-bottom,env(safe-area-inset-bottom,0px))));pointer-events:none;background:#0b111b;overflow:hidden}
 .phone-auth-wall{position:fixed;z-index:-2;left:50%;top:50lvh;width:150vw;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;transform:translate(-50%,-50%) rotate(-11deg);pointer-events:none}
 .phone-auth-wall img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:10px;box-shadow:0 4px 15px #07152566}
-.phone-auth-page::before{content:'';position:fixed;z-index:-1;inset:0;min-height:100vh;height:100lvh;background:linear-gradient(180deg,rgba(9,15,24,.18) 0%,rgba(9,15,24,.23) 28%,rgba(9,15,24,.43) 44%,rgba(9,15,24,.58) 62%,rgba(9,15,24,.48) 80%,rgba(9,15,24,.35) 100%);pointer-events:none}
+.phone-auth-page::before{content:'';position:fixed;z-index:-1;inset:0;width:100%;height:100%;min-height:100dvh;min-height:100lvh;min-height:max(100lvh,100dvh,calc(100% + var(--app-safe-bottom,env(safe-area-inset-bottom,0px))));background:linear-gradient(180deg,rgba(8,12,20,.24) 0%,rgba(8,12,20,.14) 22%,rgba(8,12,20,.24) 44%,rgba(8,12,20,.48) 68%,rgba(8,12,20,.58) 88%,rgba(8,12,20,.64) 100%);pointer-events:none}
 @media(orientation:landscape){.phone-auth-wall{grid-template-columns:repeat(6,minmax(0,1fr));width:135vw}}
-.phone-auth-inner{width:100%;max-width:360px;display:flex;flex-direction:column;min-width:0}
-.phone-auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;margin:0}
-.phone-auth-brand img{display:block;margin-inline:auto;width:68px;height:68px;flex:none;border-radius:20px;box-shadow:0 5px 18px #041b3526,0 0 0 1px #ffffff20}
-.phone-auth-brand p{margin:20px 0 0;color:#bcc3cd;font-size:15px;font-weight:400;letter-spacing:0;line-height:1.6;text-shadow:none;white-space:pre;text-align:center;width:100%}
-.phone-auth-content{padding:0;margin:clamp(110px,22svh,208px) 0 0}
+.phone-auth-inner{width:100%;max-width:360px;display:flex;flex-direction:column;flex:1;min-width:0}
+.phone-auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;margin:clamp(28px,8dvh,72px) 0 0}
+.phone-auth-brand img{display:block;margin-inline:auto;width:68px;height:68px;flex:none;border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 20px rgba(4,14,30,.36))}
+.phone-auth-brand p{margin:20px 0 0;color:#d8dfe9;font-size:15px;font-weight:400;letter-spacing:0;line-height:1.6;text-shadow:0 1px 8px rgba(8,12,20,.55);white-space:pre;text-align:center;width:100%}
+.phone-auth-content{padding:28px 0 20px;margin:auto 0}
 .phone-auth-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .phone-auth-setup-title{font-size:21px;line-height:1.5;text-align:center;font-weight:500;margin:0 0 22px;color:#fff}
 .phone-auth-content fieldset{padding:0;margin:0;border:0;min-width:0}
@@ -29,17 +30,19 @@
 .phone-auth-content .phone-auth-submit:not(:disabled):active{background-color:#305f94;transform:none}
 .phone-auth-eye:focus-visible,.phone-auth-submit:focus-visible{outline:2px solid #bdd9ff;outline-offset:4px}
 .phone-auth-error{padding:11px 13px;margin:16px 0 -12px;border:1px solid #e9b5b580;border-radius:8px;background:#381b25e6;color:#ffdbdb;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
-.phone-auth-footer{display:flex;justify-content:center;align-items:center;margin-top:auto;padding-top:42px;color:#9fa9b7;font-size:12px;line-height:1.5;text-shadow:none}
+.phone-auth-footer{display:flex;justify-content:center;align-items:center;margin-top:0;padding-top:16px;color:rgba(220,228,240,.78);font-size:12px;line-height:1.5;text-shadow:0 1px 6px rgba(8,12,20,.5)}
 .phone-auth-footer .app-version{margin:0;padding:0;font-size:12px;font-weight:400;color:inherit;line-height:inherit}
-.phone-auth-page--setup{padding-top:calc(34px + env(safe-area-inset-top,0px))}
-.phone-auth-page--setup .phone-auth-content{margin-top:36px}
-.phone-auth-page--setup .phone-auth-brand img{width:60px;height:60px;border-radius:18px}
+.phone-auth-page--setup{padding-top:calc(var(--app-safe-top,env(safe-area-inset-top,0px)) + 24px)}
+.phone-auth-page--setup .phone-auth-brand{margin-top:12px}
+.phone-auth-page--setup .phone-auth-content{margin:24px 0 auto;padding:0}
+.phone-auth-page--setup .phone-auth-brand img{width:60px;height:60px}
 .phone-auth-page--setup .phone-auth-brand p{font-size:14px;margin-top:16px}
-@media(max-height:650px){.phone-auth-page{padding-top:calc(28px + env(safe-area-inset-top,0px))}.phone-auth-brand img{width:52px;height:52px;border-radius:16px}.phone-auth-brand p{font-size:14px;margin-top:14px}.phone-auth-content{margin-top:42px}.phone-auth-content .phone-auth-label{margin-bottom:16px}.phone-auth-content .phone-auth-submit{margin-top:28px}.phone-auth-footer{padding-top:28px}.phone-auth-page--setup .phone-auth-content{margin-top:24px}}
-.phone-auth-page--keyboard{padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-.phone-auth-page--keyboard .phone-auth-brand img{width:44px;height:44px;border-radius:14px}
+@media(max-height:650px){.phone-auth-page{padding-top:calc(var(--app-safe-top,env(safe-area-inset-top,0px)) + 16px)}.phone-auth-brand{margin-top:10px}.phone-auth-brand img{width:52px;height:52px}.phone-auth-brand p{font-size:14px;margin-top:12px}.phone-auth-content{padding:18px 0 14px}.phone-auth-content .phone-auth-label{margin-bottom:16px}.phone-auth-content .phone-auth-submit{margin-top:24px}.phone-auth-footer{padding-top:10px}.phone-auth-page--setup .phone-auth-content{margin-top:18px}}
+.phone-auth-page--keyboard{min-height:var(--app-visual-height,100dvh);padding-top:calc(var(--app-safe-top,env(safe-area-inset-top,0px)) + 16px);padding-bottom:calc(var(--app-safe-bottom,env(safe-area-inset-bottom,0px)) + 16px)}
+.phone-auth-page--keyboard .phone-auth-brand{margin-top:4px}
+.phone-auth-page--keyboard .phone-auth-brand img{width:44px;height:44px}
 .phone-auth-page--keyboard .phone-auth-brand p{font-size:14px;margin-top:10px}
-.phone-auth-page--keyboard .phone-auth-content{margin-top:22px}
+.phone-auth-page--keyboard .phone-auth-content{margin:18px 0 0;padding:0}
 .phone-auth-page--keyboard .phone-auth-content .phone-auth-label{margin-bottom:14px}
 .phone-auth-page--keyboard .phone-auth-content .phone-auth-label:last-of-type{margin-bottom:0}
 .phone-auth-page--keyboard .phone-auth-submit{margin-top:24px}

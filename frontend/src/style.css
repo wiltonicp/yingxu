@@ -131,7 +131,7 @@ html{min-height:100%;background:light-dark(#f4f7fc,#141e30)}body{display:flow-ro
 .expanded-filter-options .filter-chip.selected { background:light-dark(#e5f0ff,#152234); color:light-dark(#006de5,#90bff4); border-color:light-dark(#d2e5ff,#254b7e); }
 .expanded-filter-options .filter-chip:focus-visible, .filter-older-years:focus-visible { outline:2px solid light-dark(#58a3ff,#254d7e); outline-offset:2px; }
 .expanded-filter-options .filter-older-years { color:light-dark(#7b8fa7,#b4bfd0); font-size:12px; }
-.brand .brand-mark { width:34px; height:34px; flex:none; border-radius:11px; box-shadow:0 5px 13px #087cff22; }
+.brand .brand-mark { width:34px; height:34px; flex:none; border-radius:0; box-shadow:none; filter:drop-shadow(0 3px 8px rgba(15,23,42,.12)); }
 .brand > .brand-wordmark { display:inline; width:auto; height:auto; background:none; border-radius:0; color:inherit; font:inherit; box-shadow:none; }
 @media(max-width:760px) {
  .expanded-filters { padding:12px; border-radius:18px; margin-bottom:20px; }

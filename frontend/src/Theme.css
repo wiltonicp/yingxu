@@ -4,7 +4,6 @@
 .workspace-header-actions{display:flex;align-items:center;gap:12px}
 .theme-chooser{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;white-space:nowrap}
 .theme-chooser select{width:auto;min-height:38px;margin:0;padding:5px 10px}
-.mobile-menu .theme-chooser{margin-bottom:16px}
 .app-shell--mobile .desktop-theme{display:none}
 @media(max-width:760px){.desktop-theme{display:none}}
 :root[data-theme=dark] a:not([class]){color:#93c5fd}
@@ -72,25 +71,25 @@
 .header-theme-options{display:grid;grid-template-columns:repeat(3,minmax(72px,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px}
 .header-theme-options button{flex-direction:column;gap:4px;min-height:56px;padding:6px 8px;border:0;border-radius:9px;background:transparent;font-size:12px}
 .header-theme-options button:hover,.header-theme-options button[aria-pressed=true]{background:light-dark(#e7f2ff,#254568);color:light-dark(#185a9d,#c1e0ff)}
-/* Phones use the bottom navigation and More menu instead of desktop chrome. */
+/* Phones use the bottom navigation and /me profile page instead of desktop chrome. */
 :root[data-standalone=true]{background-color:var(--app-chrome-background)}
 .app-shell--mobile .workspace>.workspace-header{display:none}
 .app-shell--mobile .workspace>main{
- min-height:calc(100svh - var(--app-safe-top));
- padding-top:16px;
+ min-height:100dvh;
+ padding-top:calc(var(--app-safe-top,env(safe-area-inset-top,0px)) + 30px);
 }
-@media(max-width:700px){
+.app-shell--mobile .workspace>.mobile-subpage-bar~main{
+ min-height:calc(100dvh - 74px - var(--app-safe-top,env(safe-area-inset-top,0px)));
+ padding-top:14px;
+}
+@media(max-width:760px){
  .workspace>.workspace-header{display:none}
 }
 
-/* Keep the installed Web App's status-area surface out of the document flow. */
+/* Keep the ambient canvas continuous behind the status bar with no solid seam. */
 :root[data-standalone=true] .app-shell--mobile .app-safe-top{
- display:block;
- height:calc(var(--app-safe-top) + 16px);
- background:var(--app-chrome-background);
+ display:none;
 }
 
 .theme-chooser-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.mobile-menu .theme-chooser-group{margin-bottom:16px}
-.mobile-menu .theme-chooser-group .theme-chooser{margin-bottom:0}
 }

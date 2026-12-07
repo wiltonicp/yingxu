@@ -78,8 +78,9 @@ body,
 }
 
 .sidebar .brand .brand-mark {
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(10, 15, 31, 0.24), 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.14));
 }
 
 .sidebar h2.side-nav-label {
@@ -666,7 +667,7 @@ dialog .ios-pref-panel .af-preferences--ios26 select:focus {
   color: var(--glass-info-ink);
 }
 
-/* Mobile Bottom Nav Dock & More Sheet */
+/* Mobile Bottom Nav Dock */
 .app-shell--mobile .mobile-nav {
   border-radius: 30px;
   background: var(--glass-bg-strong);
@@ -675,8 +676,7 @@ dialog .ios-pref-panel .af-preferences--ios26 select:focus {
   box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
 }
 
-.app-shell--mobile .mobile-nav a,
-.app-shell--mobile .mobile-nav .more-button {
+.app-shell--mobile .mobile-nav a {
   color: var(--ink-secondary);
   border-radius: 24px;
   transition: background-color 0.22s var(--spring), color 0.2s ease, transform 0.2s var(--spring);
@@ -694,24 +694,14 @@ dialog .ios-pref-panel .af-preferences--ios26 select:focus {
   color: #FFFFFF;
 }
 
-.mobile-menu-grid a {
-  background: var(--glass-subsurface);
-  border: 1px solid var(--divider);
-  border-radius: 18px;
-  color: var(--ink-primary);
-  font-weight: 500;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--spring);
+.app-shell--mobile .mobile-nav .mobile-nav-dot,
+.mobile-nav .mobile-nav-dot {
+  background: var(--ios-red, #FF3B30);
+  box-shadow: 0 0 0 2px var(--glass-bg-popover, #FFFFFF), 0 2px 6px rgba(255, 59, 48, 0.40);
 }
 
-.mobile-menu-grid a:hover {
-  background: var(--glass-item-hover);
-}
-
-.mobile-menu-grid a.active {
-  background: var(--glass-info-bg);
-  border-color: var(--glass-info-border);
-  color: var(--glass-info-ink);
-  font-weight: 600;
+:root[data-theme="dark"] .mobile-nav .mobile-nav-dot {
+  box-shadow: 0 0 0 2px rgba(20, 26, 38, 0.94), 0 2px 8px rgba(255, 69, 58, 0.50);
 }
 
 /* ----------------------------------------------------------------------------
@@ -747,8 +737,9 @@ dialog .ios-pref-panel .af-preferences--ios26 select:focus {
 }
 
 .desktop-auth-identity .brand-mark {
-  border-radius: 12px;
-  box-shadow: 0 8px 20px -6px rgba(14, 19, 34, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.18));
 }
 
 .desktop-auth-identity p,
@@ -838,8 +829,9 @@ dialog .ios-pref-panel .af-preferences--ios26 select:focus {
 }
 
 .phone-auth-brand img {
-  border-radius: 18px;
-  box-shadow: 0 12px 32px rgba(4, 14, 30, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.24);
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 24px rgba(4, 14, 30, 0.42));
 }
 
 .phone-auth-content .phone-auth-field {
@@ -2332,10 +2324,6 @@ dialog.recognition-lab {
     box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
   }
 
-  .app-shell--mobile .mobile-menu[open] {
-    border-radius: 30px 30px 0 0;
-  }
-
   .update-banner {
     margin: 10px 14px 0;
   }
@@ -3181,8 +3169,7 @@ dialog.recognition-lab {
     box-shadow: var(--glass-specular), var(--glass-shadow-lg), 0 0 0 0.5px var(--glass-border-outer);
   }
 
-  .mobile-nav a,
-  .mobile-nav .more-button {
+  .mobile-nav a {
     color: var(--ink-secondary);
     border-radius: 22px;
   }
@@ -5022,6 +5009,772 @@ button.notif-item-delete:hover:not(:disabled) {
     width: auto;
     max-width: none;
     max-height: calc(100dvh - 150px);
+  }
+}
+
+/* ============================================================================
+ * 20. Portaled Notification Sheet, Mobile Subpage Bar & Native iOS /me Page
+ * ============================================================================ */
+.notif-portal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  place-items: start center;
+  padding: calc(var(--app-safe-top, 0px) + 62px) 12px calc(var(--app-safe-bottom, 0px) + 24px);
+}
+
+.notif-portal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 16, 28, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+:root[data-theme="dark"] .notif-portal-backdrop {
+  background: rgba(0, 0, 0, 0.52);
+}
+
+.notif-portal-root .notif-center-popover--sheet {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: 1;
+  width: min(440px, 100%);
+  max-height: min(620px, calc(100dvh - var(--app-safe-top, 0px) - var(--app-safe-bottom, 0px) - 108px));
+  transform-origin: top center;
+}
+
+button.notif-tool-close {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+/* Centered ReadinessModal on mobile */
+.app-shell--mobile dialog.readiness-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(640px, calc(100dvw - 24px - var(--app-safe-left, 0px) - var(--app-safe-right, 0px)));
+  max-height: min(86dvh, calc(var(--app-visual-height, 100dvh) - var(--app-safe-top, 0px) - var(--app-safe-bottom, 0px) - 32px));
+  border-radius: 26px;
+}
+
+/* Mobile Secondary Page Sticky Liquid Glass Back Bar */
+.mobile-subpage-bar {
+  position: sticky;
+  top: 0;
+  z-index: 26;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: calc(74px + var(--app-safe-top, env(safe-area-inset-top, 0px)));
+  padding: calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 30px) 14px 10px 8px;
+  overflow: visible;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border-bottom: 1px solid var(--divider);
+  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.35), 0 6px 20px -12px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="dark"] .mobile-subpage-bar {
+  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.08), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+}
+
+button.mobile-subpage-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ios-blue);
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow: none;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+button.mobile-subpage-back:hover {
+  background: var(--glass-item-hover);
+}
+
+button.mobile-subpage-back:active {
+  opacity: 0.65;
+  transform: none;
+}
+
+.mobile-subpage-title {
+  justify-self: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
+  max-width: min(52vw, 220px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-subpage-actions {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.mobile-subpage-actions .notif-center-wrap {
+  overflow: visible;
+}
+
+.mobile-subpage-actions .notif-trigger.header-theme-icon {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  overflow: visible;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  box-shadow: var(--glass-specular);
+  color: var(--ink-primary);
+}
+
+/* Mobile primary pages top safe-area clearance (continuous canvas behind status bar, clearing iOS 26 top progressive blur) */
+.app-shell--mobile .workspace > main.workspace-page {
+  padding-top: calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 30px);
+}
+
+.app-shell--mobile .workspace > .mobile-subpage-bar ~ main.workspace-page {
+  padding-top: 14px;
+}
+
+@media (max-width: 760px) {
+  .workspace > main.workspace-page {
+    padding-top: calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 30px);
+  }
+  .workspace > .mobile-subpage-bar ~ main.workspace-page {
+    padding-top: 14px;
+  }
+}
+
+/* Native iOS Inset Grouped /me Profile Page */
+.workspace-page[data-page="me"] {
+  padding-top: 12px;
+}
+
+.app-shell--mobile .workspace > main.workspace-page[data-page="me"] {
+  padding-top: calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 30px);
+}
+
+@media (max-width: 760px) {
+  .workspace > main.workspace-page[data-page="me"] {
+    padding-top: calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 30px);
+  }
+}
+
+.me-page {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+  padding-bottom: 12px;
+}
+
+.me-hero-card {
+  border-radius: 26px;
+  padding: 18px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  display: grid;
+  gap: 16px;
+}
+
+.me-identity-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.me-avatar {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+  font-size: 23px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: linear-gradient(145deg, #34AADC 0%, #007AFF 58%, #5856D6 100%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), 0 8px 20px -6px rgba(0, 122, 255, 0.46);
+}
+
+.me-avatar:not(.is-admin) {
+  background: linear-gradient(145deg, #30D158 0%, #0A84FF 68%, #5E5CE6 100%);
+}
+
+.me-identity-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.me-page h1.me-username {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  background: var(--glass-subsurface-strong);
+  color: var(--ink-secondary);
+  border: 1px solid var(--divider);
+}
+
+.me-role-pill.is-admin {
+  background: var(--glass-info-bg);
+  color: var(--glass-info-ink);
+  border-color: var(--glass-info-border);
+}
+
+.me-version-pill {
+  flex: none;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-tertiary);
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+}
+
+.me-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.me-quick-grid .notif-center-wrap--tile {
+  display: block;
+  width: 100%;
+}
+
+.me-quick-tile,
+button.me-quick-tile,
+a.me-quick-tile {
+  width: 100%;
+  min-height: 94px;
+  padding: 13px 13px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--divider);
+  background: var(--glass-subsurface);
+  color: var(--ink-primary);
+  text-decoration: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s var(--spring);
+}
+
+:root[data-theme="dark"] .me-quick-tile,
+:root[data-theme="dark"] button.me-quick-tile,
+:root[data-theme="dark"] a.me-quick-tile {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.me-quick-tile:hover,
+button.me-quick-tile:hover,
+a.me-quick-tile:hover {
+  background: var(--glass-item-hover);
+  border-color: var(--glass-border);
+}
+
+.me-quick-tile:active,
+button.me-quick-tile:active,
+a.me-quick-tile:active {
+  transform: scale(0.98);
+}
+
+.me-quick-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.me-quick-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+}
+
+.me-quick-tile-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-quick-tile-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-quick-tile-arrow {
+  color: var(--ink-tertiary);
+  flex: none;
+}
+
+.me-tile-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.me-tile-badge.is-danger {
+  background: var(--ios-red, #FF3B30);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px -2px rgba(255, 59, 48, 0.42);
+}
+
+.me-tile-badge.is-ready {
+  background: var(--glass-success-bg);
+  color: var(--glass-success-ink);
+  border: 1px solid var(--glass-success-border);
+}
+
+.me-tile-badge.is-pending {
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-ink);
+  border: 1px solid var(--glass-warning-border);
+}
+
+.me-tile-badge.is-loading,
+.me-tile-badge.is-muted {
+  background: var(--glass-subsurface-strong);
+  color: var(--ink-tertiary);
+}
+
+/* iOS Inset Grouped Sections */
+.me-group {
+  display: grid;
+  gap: 0;
+}
+
+.me-group-title {
+  margin: 0 0 7px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-tertiary);
+}
+
+.me-group-card {
+  border-radius: 20px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow), 0 0 0 0.5px var(--glass-border-outer);
+  overflow: hidden;
+}
+
+a.me-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 9px 14px;
+  text-decoration: none;
+  color: var(--ink-primary);
+  transition: background-color 0.16s ease;
+}
+
+a.me-row + a.me-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 58px;
+  right: 14px;
+  height: 1px;
+  background: var(--divider);
+  opacity: 0.78;
+}
+
+a.me-row:hover {
+  background: var(--glass-item-hover);
+}
+
+a.me-row:active {
+  background: var(--glass-subsurface-strong);
+}
+
+.me-row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex: none;
+}
+
+/* Soft iOS Icon Tones (Light & Dark calibrated) */
+.is-tone-blue {
+  background: rgba(0, 122, 255, 0.13);
+  color: #007AFF;
+}
+.is-tone-indigo {
+  background: rgba(88, 86, 214, 0.13);
+  color: #5856D6;
+}
+.is-tone-orange {
+  background: rgba(255, 149, 0, 0.14);
+  color: #D97706;
+}
+.is-tone-green {
+  background: rgba(52, 199, 89, 0.14);
+  color: #16A34A;
+}
+.is-tone-cyan {
+  background: rgba(14, 165, 233, 0.14);
+  color: #0284C7;
+}
+.is-tone-rose {
+  background: rgba(255, 59, 48, 0.13);
+  color: #E11D48;
+}
+.is-tone-purple {
+  background: rgba(175, 82, 222, 0.13);
+  color: #9333EA;
+}
+.is-tone-teal {
+  background: rgba(20, 184, 166, 0.14);
+  color: #0D9488;
+}
+.is-tone-slate {
+  background: rgba(100, 116, 139, 0.14);
+  color: #475569;
+}
+
+:root[data-theme="dark"] .is-tone-blue {
+  background: rgba(10, 132, 255, 0.22);
+  color: #60A5FA;
+}
+:root[data-theme="dark"] .is-tone-indigo {
+  background: rgba(94, 92, 230, 0.24);
+  color: #A5B4FC;
+}
+:root[data-theme="dark"] .is-tone-orange {
+  background: rgba(255, 159, 10, 0.22);
+  color: #FBBF24;
+}
+:root[data-theme="dark"] .is-tone-green {
+  background: rgba(48, 209, 88, 0.22);
+  color: #4ADE80;
+}
+:root[data-theme="dark"] .is-tone-cyan {
+  background: rgba(56, 189, 248, 0.22);
+  color: #38BDF8;
+}
+:root[data-theme="dark"] .is-tone-rose {
+  background: rgba(255, 69, 58, 0.22);
+  color: #FB7185;
+}
+:root[data-theme="dark"] .is-tone-purple {
+  background: rgba(191, 90, 242, 0.22);
+  color: #D8B4FE;
+}
+:root[data-theme="dark"] .is-tone-teal {
+  background: rgba(45, 212, 191, 0.20);
+  color: #5EEAD4;
+}
+:root[data-theme="dark"] .is-tone-slate {
+  background: rgba(148, 163, 184, 0.20);
+  color: #CBD5E1;
+}
+
+.me-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-row-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--ios-red, #FF3B30);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.me-row-chevron {
+  color: var(--ink-tertiary);
+  flex: none;
+  opacity: 0.72;
+}
+
+/* Appearance & Preferences Card */
+.me-appearance-row {
+  padding: 13px 14px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.me-appearance-label {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.me-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+}
+
+button.me-segment-btn {
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 5px;
+  box-shadow: none;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--spring), color 0.18s ease, box-shadow 0.2s ease;
+}
+
+button.me-segment-btn:hover {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+button.me-segment-btn.is-active {
+  background: var(--glass-surface-elevated);
+  color: var(--ios-blue);
+  font-weight: 600;
+  box-shadow: var(--glass-specular), 0 3px 10px -2px rgba(0, 122, 255, 0.18);
+}
+
+:root[data-theme="dark"] button.me-segment-btn.is-active {
+  background: rgba(10, 132, 255, 0.26);
+  color: #FFFFFF;
+}
+
+.me-pref-xiaoying {
+  border-top: 1px solid var(--divider);
+}
+
+.me-pref-xiaoying .af-preferences {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.me-pref-xiaoying .af-preferences label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 14px;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.me-pref-xiaoying .af-preferences label + label::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--divider);
+  opacity: 0.78;
+}
+
+.me-pref-xiaoying .af-preferences label > span {
+  flex: none;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.me-pref-xiaoying .af-preferences select {
+  width: auto;
+  min-width: 0;
+  max-width: 58%;
+  min-height: 36px;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--divider);
+  background: var(--glass-subsurface);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.me-pref-xiaoying .af-preferences select:focus {
+  outline: none;
+  border-color: var(--ios-blue);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.me-pref-xiaoying .af-preferences small[role="alert"] {
+  padding: 0 14px 12px;
+  margin: 0;
+  color: var(--glass-danger-ink);
+}
+
+/* Standalone Apple iOS Liquid Glass Logout Capsule */
+.me-logout-wrap {
+  padding: 2px 0 8px;
+}
+
+button.me-logout-pill {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  background: rgba(255, 232, 230, 0.96);
+  color: var(--glass-danger-ink, #C92A2A);
+  border: 1px solid rgba(255, 59, 48, 0.28);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 2px 10px -4px rgba(201, 42, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s var(--spring), box-shadow 0.18s ease;
+}
+
+button.me-logout-pill:hover:not(:disabled),
+button.me-logout-pill:active:not(:disabled) {
+  background: rgba(254, 220, 218, 0.98);
+  border-color: rgba(255, 59, 48, 0.36);
+  color: var(--glass-danger-ink, #C92A2A);
+}
+
+button.me-logout-pill:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+:root[data-theme="dark"] button.me-logout-pill {
+  background: rgba(62, 24, 28, 0.92);
+  color: var(--glass-danger-ink, #FFA19B);
+  border-color: var(--glass-danger-border, rgba(255, 69, 58, 0.34));
+  box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 138, 128, 0.14);
+}
+
+:root[data-theme="dark"] button.me-logout-pill:hover:not(:disabled),
+:root[data-theme="dark"] button.me-logout-pill:active:not(:disabled) {
+  background: rgba(78, 28, 34, 0.96);
+  border-color: rgba(255, 69, 58, 0.46);
+  color: var(--glass-danger-ink, #FFA19B);
+}
+
+@media (max-width: 400px) {
+  .me-hero-card {
+    padding: 16px;
+  }
+  .me-quick-tile,
+  button.me-quick-tile,
+  a.me-quick-tile {
+    padding: 12px 11px 11px;
   }
 }
 }

@@ -17,14 +17,85 @@ export function navigationGroups(admin:boolean):NavGroup[]{
  ];
 }
 
-export function mobileDrawerGroups(admin:boolean):NavGroup[]{
+export type ProfileIconTone = 'blue' | 'indigo' | 'orange' | 'green' | 'cyan' | 'rose' | 'purple' | 'teal' | 'slate';
+export type ProfileNavItem = readonly [string, string, LucideIcon, ProfileIconTone];
+export type ProfileNavGroup = {label: string; links: ProfileNavItem[]};
+
+export const ME_SUBPAGE_PREFIXES = [
+ '/library',
+ '/requests',
+ '/resources',
+ '/jobs',
+ '/processing-records',
+ '/channels',
+ '/processing',
+ '/settings',
+ '/users',
+ '/plugins',
+ '/logs',
+] as const;
+
+export function isMeSubpage(pathname:string):boolean{
+ return ME_SUBPAGE_PREFIXES.some(prefix=>pathname===prefix||pathname.startsWith(prefix+'/'));
+}
+
+export function meSubpageTitle(pathname:string,admin:boolean):string{
+ const seg=pathname.split('/')[1];
+ switch(seg){
+  case 'library':return '媒体库';
+  case 'requests':return admin?'订阅审核':'我的申请';
+  case 'resources':return '资源归档';
+  case 'jobs':return '任务中心';
+  case 'processing-records':return '整理记录';
+  case 'channels':return '频道监控';
+  case 'processing':return '整理设置';
+  case 'settings':return '连接设置';
+  case 'users':return '用户管理';
+  case 'plugins':return '插件中心';
+  case 'logs':return '日志中心';
+  default:return '我的';
+ }
+}
+
+export function profileNavGroups(admin:boolean):ProfileNavGroup[]{
  if(!admin){
-  return [{label:'日常',links:[['requests','申请记录',ClipboardCheck],['library','媒体库',LibraryBig]]}];
+  return [
+   {
+    label:'常用功能',
+    links:[
+     ['library','媒体库',LibraryBig,'blue'],
+     ['requests','我的申请',ClipboardCheck,'orange'],
+    ],
+   },
+  ];
  }
  return [
-  {label:'日常',links:[['library','媒体库',LibraryBig],['requests','订阅审核',ClipboardCheck]]},
-  {label:'运维',links:[['resources','资源归档',FolderArchive],['jobs','任务中心',ListChecks],['processing-records','整理记录',History],['channels','频道监控',RadioTower]]},
-  {label:'系统',links:[['processing','整理设置',Sparkles],['settings','连接设置',SlidersHorizontal],['users','用户管理',Users],['plugins','插件',Plug],['logs','日志中心',ScrollText]]},
+  {
+   label:'常用功能',
+   links:[
+    ['library','媒体库',LibraryBig,'blue'],
+    ['requests','订阅审核',ClipboardCheck,'orange'],
+   ],
+  },
+  {
+   label:'媒体与运维',
+   links:[
+    ['resources','资源归档',FolderArchive,'indigo'],
+    ['jobs','任务中心',ListChecks,'green'],
+    ['processing-records','整理记录',History,'cyan'],
+    ['channels','频道监控',RadioTower,'rose'],
+   ],
+  },
+  {
+   label:'系统管理',
+   links:[
+    ['processing','整理设置',Sparkles,'purple'],
+    ['settings','连接设置',SlidersHorizontal,'blue'],
+    ['users','用户管理',Users,'teal'],
+    ['plugins','插件中心',Plug,'indigo'],
+    ['logs','日志中心',ScrollText,'slate'],
+   ],
+  },
  ];
 }
 

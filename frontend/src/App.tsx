@@ -3,7 +3,7 @@ import {ThemeChooser} from './Theme';
 import {AmbientStage, IosSwitch, useConfirm, useToast} from './themes/LiquidGlassPrimitives';
 import {AccountPreferencesPanel, type ReadinessMenuBadge} from './AccountPreferencesPanel';
 import {computeReadiness, ReadinessModal, useReadinessQuery} from './ReadinessModal';
-import {NotificationCenter} from './NotificationCenter';
+import {NotificationCenter, useUnreadNotificationCount} from './NotificationCenter';
 import {clearXiaoyingHistory,readXiaoyingPreferences} from './XiaoyingPreferences';
 import {ManualProcessingTasks,submitProcessing} from './ManualProcessing';
 import {ProcessingReceiptActions} from './ProcessingReceiptActions';
@@ -13,12 +13,11 @@ import {processingErrors,processingStates,processingSteps} from './processingLab
 import {AuthPage} from './AuthPage';
 import {useMobileLayout} from './authDevice';
 import {useMobileViewport} from './useMobileViewport';
-import {VersionBadge} from './VersionBadge';
 import {Suspense, lazy, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {NavLink, Route, Routes, Navigate, useParams, useLocation, useNavigate} from 'react-router-dom';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
-import {Bookmark, ChevronDown, Clapperboard, House, LogOut, MoreHorizontal, Search, X} from 'lucide-react';
-import {Sidebar,navigationGroups,mobileDrawerGroups} from './Sidebar';
+import {Bookmark, ChevronDown, ChevronLeft, Clapperboard, House, Search, User as UserIcon, X} from 'lucide-react';
+import {Sidebar, isMeSubpage, meSubpageTitle, navigationGroups} from './Sidebar';
 import {DirectoryPicker, type Directory} from './DirectoryPicker';
 import {WashingComparison, type Comparison} from './WashingComparison';
 import {Loading} from './Loading';
@@ -46,6 +45,7 @@ const Drive115Page = lazy(() => import('./AuthorizationPages').then(m => ({defau
 const TelegramNotificationsPage = lazy(() => import('./TelegramNotifications').then(m => ({default: m.TelegramNotificationsPage})));
 const SystemUpdates = lazy(() => import('./SystemUpdates').then(m => ({default: m.SystemUpdates})));
 const UpdateNotification = lazy(() => import('./SystemUpdates').then(m => ({default: m.UpdateNotification})));
+const MobileProfilePage = lazy(() => import('./MobileProfilePage').then(m => ({default: m.MobileProfilePage})));
 
 function RouteFallback({fullscreen=false,label='正在加载页面…'}:{fullscreen?:boolean;label?:string}){
  if(fullscreen){
@@ -81,12 +81,6 @@ function Modal({state,close,busy,error}:{state:DialogState;close:()=>void;busy:b
  return <dialog ref={ref} onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="dialog-head"><h2>{state.title}</h2><button className="icon-button" aria-label="关闭弹窗" onClick={close} disabled={busy}><X/></button></div><div className="dialog-body">{state.body}{error&&<p className="error" role="alert">{error}</p>}</div><div className="dialog-foot"><button onClick={close} disabled={busy}>取消</button><button className="primary" onClick={state.action} disabled={busy}>{busy?<Loading kind="compact" label="处理中…"/>:state.label||'确认'}</button></div></dialog>;
 }
 
-function MobileMenu({children,close}:{children:ReactNode;close:()=>void}){
- const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{ref.current?.showModal();},[]);
- return <dialog className="mobile-menu" ref={ref} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===ref.current)close();}}><div className="dialog-head"><h2>更多</h2><button className="icon-button" aria-label="关闭更多页面" onClick={close}><X/></button></div><div className="dialog-body">{children}</div></dialog>;
-}
-
 export default function App(){
  const location=useLocation(),navigate=useNavigate();
  const mobileLayout=useMobileLayout(),keyboardOpen=useMobileViewport(mobileLayout);
@@ -96,6 +90,7 @@ export default function App(){
  const session=useQuery({queryKey:['session'],enabled:!signedOut&&setup.data?.required===false,queryFn:({signal})=>api<Session>('/session',{signal})});
  useEffect(()=>{if(session.data?.csrf)setCsrf(session.data.csrf);},[session.data]);
  const isAdminSession=!!session.data&&session.data.user.role==='admin';
+ const unreadNotifications=useUnreadNotificationCount(!!session.data);
  const pendingRequestsQuery=useQuery({queryKey:['requests'],queryFn:({signal})=>api<MediaRequest[]>('/requests',{signal}),enabled:isAdminSession,refetchInterval:isAdminSession?30000:false});
  const pendingReviews=pendingRequestsQuery.isError?0:pendingRequestsQuery.data?.filter(x=>x.status==='pending').length||0;
  const readinessQuery=useReadinessQuery(isAdminSession);
@@ -107,14 +102,14 @@ export default function App(){
     ?{label:`待配置 ${readinessSummary.pendingRequired} 项`,tone:'pending'}
     :{label:`${readinessSummary.totalReady}/${readinessSummary.totalCount}`,tone:'ready'}
  ):undefined;
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[dialog,setDialog]=useState<DialogState|null>(null),[mobileMenu,setMobileMenu]=useState(false),[readinessOpen,setReadinessOpen]=useState(false);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[dialog,setDialog]=useState<DialogState|null>(null),[readinessOpen,setReadinessOpen]=useState(false);
  function openReadinessFromHeader(){
   const popover=document.getElementById('header-account-menu') as (HTMLElement&{hidePopover?:()=>void})|null;
   try{popover?.hidePopover?.();}catch{/* popover may already be closed */}
-  setMobileMenu(false);
   setReadinessOpen(true);
  }
  useEffect(()=>{const expired=()=>{const user=cache.getQueryData<{user:User}>(['session'])?.user;if(user){clearXiaoyingHistory(user.id);setCsrf('');setDialog(null);cache.clear();setError('登录会话已失效，请重新登录。');}};window.addEventListener('yingxu-session-expired',expired);return()=>window.removeEventListener('yingxu-session-expired',expired);},[cache]);
+ useEffect(()=>{if(location.pathname==='/me'||isMeSubpage(location.pathname))window.scrollTo(0,0);},[location.pathname]);
  async function run(work:()=>Promise<unknown>,options:RunOptions=true){
   const close=typeof options==='boolean'?options:(options.close??true);
   const domains=typeof options==='object'&&options.domains!==undefined?options.domains:inferDomainsFromPath(location.pathname);
@@ -140,17 +135,22 @@ export default function App(){
   return <AuthPage initial={!!initial} busy={busy} error={error} keyboardOpen={keyboardOpen} onSubmit={async(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();const data=new FormData(e.currentTarget);setBusy(true);setError('');try{const body={username:String(data.get('username')),password:String(data.get('password')),...(initial?{setup_token:String(data.get('setup_token')).trim()}:{})};const s=await api<Session>(initial?'/setup':'/login','POST',body);setCsrf(s.csrf);cache.setQueryData(['setup'],{required:false});cache.setQueryData(['session'],s);setSignedOut(false);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}/>;
  }
  const user=session.data.user,admin=user.role==='admin';
- const logout=()=>run(async()=>{await api('/logout','POST');setSignedOut(true);clearXiaoyingHistory(user.id);setCsrf('');setMobileMenu(false);setReadinessOpen(false);cache.clear();navigate('/',{replace:true});},{close:true,domains:[]});
+ const logout=()=>run(async()=>{await api('/logout','POST');setSignedOut(true);clearXiaoyingHistory(user.id);setCsrf('');setReadinessOpen(false);cache.clear();navigate('/',{replace:true});},{close:true,domains:[]});
  if(location.pathname==='/'&&!location.search&&!location.hash)return <Navigate replace to={readXiaoyingPreferences(user.id).home==='assistant'?'/ai-find':admin?'/overview':'/discover'}/>;
  if(location.pathname==='/ai-find'||location.pathname==='/ai-find/')return <Suspense fallback={<RouteFallback fullscreen label="正在唤醒小映管家…"/>}><AiFindPage key={user.id+':'+user.role} account={user.id} username={user.username} admin={admin} keyboardOpen={keyboardOpen} classic={admin?'/overview':'/discover'} logout={logout} loggingOut={busy} logoutFailed={!!error}/></Suspense>;
  const groups=navigationGroups(admin);
- const drawerGroups=mobileDrawerGroups(admin);
  const section=location.pathname.split('/')[1];
  const key=section==='media'||section==='douban'?'discover':section==='re0'?'settings':section;
  const currentGroup=groups.find(group=>group.links.some(([id])=>id===key));
- const currentPage=currentGroup?.links.find(([id])=>id===key)?.[1]||'总览';
+ const currentPage=key==='me'?'我的':(currentGroup?.links.find(([id])=>id===key)?.[1]||'总览');
+ const inMeSubpage=isMeSubpage(location.pathname);
+ const meTabActive=location.pathname==='/me'||inMeSubpage;
+ const hasMeDot=unreadNotifications>0||(admin&&pendingReviews>0);
+ const subpageTitle=meSubpageTitle(location.pathname,admin);
+ const meAriaLabel=hasMeDot?`我的（${[unreadNotifications>0?`${unreadNotifications}条未读通知`:'',admin&&pendingReviews>0?`${pendingReviews}条待审核`:''].filter(Boolean).join('，')}）`:'我的';
 
- return <div className={'app-shell'+(mobileLayout?' app-shell--mobile':'')+(keyboardOpen?' is-keyboard-open':'')}><AmbientStage/><div className="app-safe-top" aria-hidden="true"/><div className="app-safe-bottom" aria-hidden="true"/><Sidebar user={user}/><div className="workspace">{admin&&<Suspense fallback={null}><UpdateNotification/></Suspense>}<header className="workspace-header"><nav className="header-location" aria-label="当前位置">{currentGroup&&<span className="header-location-group">{currentGroup.label}<span aria-hidden="true"> / </span></span>}<strong aria-current="page">{currentPage}</strong></nav><div className="workspace-header-actions"><NavLink className="af-classic-entry" to="/ai-find" aria-label="小映管家" title="小映管家"><Clapperboard size={19} aria-hidden="true"/><span>小映</span></NavLink><ThemeChooser className="desktop-theme" iconOnly/><NotificationCenter admin={admin} variant="classic"/><div className="header-account"><button type="button" className="header-account-trigger" popoverTarget="header-account-menu" aria-label={admin&&readinessSummary&&readinessSummary.pendingRequired>0?`账号菜单：${user.username}（${readinessSummary.pendingRequired} 项核心配置待完成）`:'账号菜单：'+user.username}><span className="sidebar-avatar" aria-hidden="true">{user.username.slice(0,1).toUpperCase()}{admin&&readinessSummary&&readinessSummary.pendingRequired>0&&<i className="header-readiness-dot"/>}</span><b title={user.username}>{user.username}</b><ChevronDown size={14} aria-hidden="true"/></button><div popover="auto" id="header-account-menu" className="header-account-menu" aria-label="偏好设置"><AccountPreferencesPanel account={user.id} username={user.username} admin={admin} title="偏好设置" idPrefix="header" loggingOut={busy} onLogout={logout} onOpenReadiness={admin?openReadinessFromHeader:undefined} readinessBadge={readinessBadge}/></div></div></div></header><main className={'workspace-page'+(location.pathname==='/processing-records'?' workspace-page--records':'')} data-page={location.pathname.split('/')[1]}>{error&&!dialog&&<div className="error" role="alert">{error}</div>}{admin&&!['/jobs','/overview'].includes(location.pathname)&&<ManualProcessingTasks showSummary/>}<Suspense fallback={<RouteFallback/>}><Routes><Route path="/overview" element={admin?<OverviewPage/>:<PersonalOverviewPage/>}/><Route path="/douban/:kind/:id" element={<MediaDetailPage source="douban" admin={admin} open={setDialog} busy={busy}/>}/><Route path="/discover" element={<DiscoverPage admin={admin}/>}/><Route path="/media/:kind/:id" element={<MediaDetailPage admin={admin} open={setDialog} busy={busy}/>}/>
+ return <div className={'app-shell'+(mobileLayout?' app-shell--mobile':'')+(keyboardOpen?' is-keyboard-open':'')}><AmbientStage/><div className="app-safe-top" aria-hidden="true"/><div className="app-safe-bottom" aria-hidden="true"/><Sidebar user={user}/><div className="workspace"><header className="workspace-header"><nav className="header-location" aria-label="当前位置">{currentGroup&&<span className="header-location-group">{currentGroup.label}<span aria-hidden="true"> / </span></span>}<strong aria-current="page">{currentPage}</strong></nav><div className="workspace-header-actions"><NavLink className="af-classic-entry" to="/ai-find" aria-label="小映管家" title="小映管家"><Clapperboard size={19} aria-hidden="true"/><span>小映</span></NavLink><ThemeChooser className="desktop-theme" iconOnly/><NotificationCenter admin={admin} variant="classic"/><div className="header-account"><button type="button" className="header-account-trigger" popoverTarget="header-account-menu" aria-label={admin&&readinessSummary&&readinessSummary.pendingRequired>0?`账号菜单：${user.username}（${readinessSummary.pendingRequired} 项核心配置待完成）`:'账号菜单：'+user.username}><span className="sidebar-avatar" aria-hidden="true">{user.username.slice(0,1).toUpperCase()}{admin&&readinessSummary&&readinessSummary.pendingRequired>0&&<i className="header-readiness-dot"/>}</span><b title={user.username}>{user.username}</b><ChevronDown size={14} aria-hidden="true"/></button><div popover="auto" id="header-account-menu" className="header-account-menu" aria-label="偏好设置"><AccountPreferencesPanel account={user.id} username={user.username} admin={admin} title="偏好设置" idPrefix="header" loggingOut={busy} onLogout={logout} onOpenReadiness={admin?openReadinessFromHeader:undefined} readinessBadge={readinessBadge}/></div></div></div></header>{inMeSubpage&&<div className="mobile-subpage-bar" role="navigation" aria-label="二级页面导航"><button type="button" className="mobile-subpage-back" onClick={()=>navigate('/me')} aria-label="返回我的"><ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true"/><span>我的</span></button><strong className="mobile-subpage-title">{subpageTitle}</strong><div className="mobile-subpage-actions"><NotificationCenter admin={admin} variant="mobile"/></div></div>}{admin&&<Suspense fallback={null}><UpdateNotification/></Suspense>}<main className={'workspace-page'+(location.pathname==='/processing-records'?' workspace-page--records':'')} data-page={location.pathname.split('/')[1]}>{error&&!dialog&&<div className="error" role="alert">{error}</div>}{admin&&!['/jobs','/overview','/me'].includes(location.pathname)&&<ManualProcessingTasks showSummary/>}<Suspense fallback={<RouteFallback/>}><Routes><Route path="/overview" element={admin?<OverviewPage/>:<PersonalOverviewPage/>}/><Route path="/douban/:kind/:id" element={<MediaDetailPage source="douban" admin={admin} open={setDialog} busy={busy}/>}/><Route path="/discover" element={<DiscoverPage admin={admin}/>}/><Route path="/media/:kind/:id" element={<MediaDetailPage admin={admin} open={setDialog} busy={busy}/>}/>
+  <Route path="/me" element={<MobileProfilePage user={user} admin={admin} pendingReviews={pendingReviews} readinessBadge={readinessBadge} onOpenReadiness={admin?openReadinessFromHeader:undefined} onLogout={logout} loggingOut={busy}/>}/>
   <Route path="/library/:id?" element={<LibraryPage/>}/>
   <Route path="/search" element={<Navigate to="/discover" replace/>}/>
   <Route path="/subscriptions" element={<Subscriptions admin={admin} busy={busy} run={run} open={setDialog}/>}/>
@@ -160,39 +160,11 @@ export default function App(){
  </Routes></Suspense></main>
  <nav className="mobile-nav" aria-label="底部主导航">
   <NavLink to="/overview"><House size={19} aria-hidden="true"/><span>总览</span></NavLink>
-  <NavLink to="/discover"><Search size={19} aria-hidden="true"/><span>发现</span></NavLink>
+  <NavLink to="/discover" className={({isActive})=>isActive||location.pathname.startsWith('/media/')||location.pathname.startsWith('/douban/')?'active':''}><Search size={19} aria-hidden="true"/><span>发现</span></NavLink>
   <NavLink to="/ai-find" className="mobile-nav-xiaoying" aria-label="小映管家"><Clapperboard size={19} aria-hidden="true"/><span>小映</span></NavLink>
   <NavLink to="/subscriptions"><Bookmark size={19} aria-hidden="true"/><span>{admin?'订阅':'我的订阅'}</span></NavLink>
-  <button type="button" className="more-button" onClick={()=>setMobileMenu(true)} aria-label={admin&&pendingReviews>0?`更多页面（${pendingReviews}条待审核）`:'更多页面'}><MoreHorizontal size={19} aria-hidden="true"/><span>更多</span>{admin&&pendingReviews>0&&<i className="more-button-dot" aria-hidden="true"/>}</button>
+  <NavLink to="/me" className={()=>'mobile-nav-me'+(meTabActive?' active':'')} aria-current={meTabActive?'page':undefined} aria-label={meAriaLabel}><UserIcon size={19} aria-hidden="true"/><span>我的</span>{hasMeDot&&<i className="mobile-nav-dot" aria-hidden="true"/>}</NavLink>
  </nav></div>
- {mobileMenu&&<MobileMenu close={()=>setMobileMenu(false)}>
-  <div className="mobile-menu-account-bar">
-   <div className="mobile-menu-account-info">
-    <span className="sidebar-avatar" aria-hidden="true">{user.username.slice(0,1).toUpperCase()}</span>
-    <div><strong title={user.username}>{user.username}</strong><small>{admin?'超级管理员':'普通用户'}</small></div>
-   </div>
-   <div className="mobile-menu-account-actions">
-    <NotificationCenter admin={admin} variant="mobile" onNavigate={()=>setMobileMenu(false)}/>
-    <ThemeChooser iconOnly/>
-    <button type="button" className="icon-button" aria-label="退出登录" disabled={busy} onClick={logout}><LogOut size={17} aria-hidden="true"/></button>
-   </div>
-  </div>
-  <div className="mobile-menu-sections">
-   {drawerGroups.map(group=><section className="mobile-menu-group" key={group.label} aria-label={group.label}>
-    <h3 className="mobile-menu-group-label">{group.label}</h3>
-    <div className="mobile-menu-grid">
-     {group.links.map(([url,title,Icon])=><NavLink to={'/'+url} key={url} onClick={()=>setMobileMenu(false)}><Icon size={20} aria-hidden="true"/><span>{title}</span>{url==='requests'&&admin&&pendingReviews>0&&<span className="side-nav-count" aria-label={pendingReviews+'条待审核'}>{pendingReviews>99?'99+':pendingReviews}</span>}</NavLink>)}
-    </div>
-   </section>)}
-  </div>
-  <details className="mobile-menu-pref-details">
-   <summary><span>外观与小映偏好</span><ChevronDown size={16} aria-hidden="true"/></summary>
-   <div className="mobile-menu-pref-body">
-    <AccountPreferencesPanel account={user.id} username={user.username} admin={admin} title="偏好设置" idPrefix="mobile" loggingOut={busy} onLogout={logout} onOpenReadiness={admin?openReadinessFromHeader:undefined} readinessBadge={readinessBadge}/>
-   </div>
-  </details>
-  <VersionBadge/>
- </MobileMenu>}
  {admin&&readinessOpen&&<ReadinessModal onClose={()=>setReadinessOpen(false)}/>}
  {dialog&&<Modal state={{...dialog,action:()=>run(dialog.action,{domains:dialog.domains})}} close={()=>{setDialog(null);setError('');}} busy={busy} error={error}/>}</div>;
 }

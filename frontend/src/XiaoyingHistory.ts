@@ -26,6 +26,81 @@ export type ShareSummary={
  needs_password?:boolean;
  password_invalid?:boolean;
 };
+export type ScheduleCard={
+ media_type:Media['media_type'];
+ tmdb_id:string;
+ title:string;
+ year:string;
+ poster:string;
+ subscribed:boolean;
+ date?:string|null;
+ date_label?:string;
+ days_until?:number|null;
+ countdown_label?:string;
+ air_time?:string|null;
+ episode_code?:string|null;
+ episode_short?:string|null;
+ episode_name?:string|null;
+ received?:number|null;
+ aired_episode_count?:number|null;
+ total_episodes?:number|null;
+ missing_count?:number;
+ progress_label?:string;
+ schedule_state:string;
+ schedule_label:string;
+ reason?:string;
+ is_projected?:boolean;
+ subscribe_action?:string|null;
+ request_action?:string|null;
+};
+export type ScheduleSummary={
+ total:number;
+ tv_count:number;
+ movie_count:number;
+ today_count?:number;
+ silent_count?:number;
+ upcoming_movies_count?:number;
+ subscribed_count?:number;
+};
+export type SchedulePayload={
+ scope:string;
+ heading:string;
+ today:string;
+ summary:ScheduleSummary;
+ cards:ScheduleCard[];
+};
+export type BatchShareItem={
+ index:number;
+ code:string;
+ status:string;
+ status_label:string;
+ hint?:string;
+ media?:ShareCandidate|null;
+ season?:number|null;
+ candidates?:ShareCandidate[];
+ season_options?:ShareSeasonOption[];
+ share?:ShareSummary;
+ error_code?:string|null;
+ message?:string;
+ user_confirmed?:boolean;
+ password_invalid?:boolean;
+};
+export type BatchShareCounts={
+ ready:number;
+ needs_confirm:number;
+ needs_password:number;
+ invalid:number;
+ skipped:number;
+ transferred:number;
+ failed:number;
+};
+export type BatchSharePayload={
+ batch_id:string;
+ total:number;
+ dedup_dropped?:number;
+ counts:BatchShareCounts;
+ items:BatchShareItem[];
+};
 export type Resource={source:string;title:string;size:number|string|null;specs:string[];points:number;target?:string|null;action?:string|null};
 export type Result={
  state:string;
@@ -43,6 +118,8 @@ export type Result={
  playback?:{path:string;url?:string};
  share?:ShareSummary;
  season_options?:ShareSeasonOption[];
+ schedule?:SchedulePayload;
+ batch?:BatchSharePayload;
  needsRecheck?:boolean;
 };
 export type Ack={state:string;action?:string;message?:string;job_id?:number;id?:number;status?:string;quality?:string};
@@ -52,14 +129,18 @@ export type Turn={id:number;user?:string;reply:Reply;selected?:number;restored?:
 
 const VERSION=2, LIMIT=120, MAX_CHARS=2_000_000;
 const hidden='［已隐藏链接、凭证或内部路径］';
-const share115Text=/(?:https?:\/\/)?(?:(?:www\.)?(?:115\.com|115cdn\.com|anxia\.com|115vod\.com)\/s\/|share\.115\.com\/)[A-Za-z0-9]+/i;
+const share115Text=/(?:https?:\/\/)?(?:(?:www\.)?(?:115\.com|115cdn\.com|anxia\.com|115vod\.com)\/s\/|share\.115\.com\/)[A-Za-z0-9]+/gi;
 const privateText=/(?:https?\s*[:：]|:\/\/|www\.|magnet\s*:|ed2k\s*:|[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|cn|io|top|xyz|app|tv|local|internal|invalid)(?![\w.])|\b(?:bearer|api[ _-]?key|token|cookie|password|secret|citation_token|authorization)\b|(?:签名|signature|sessionid|凭证)\s*[:：=]|密码|私有链接|提取码|(?:sk|ghp)[-_][\w-]+|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{48,}|[\w.-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d{1,3}\.){3}\d{1,3}\b|[a-z]:[\\/]|\\\\|(?:^|[\s（(“"'：:=])\/(?!找片(?:\s|$)|订阅$|入库记录$|帮助$|help$)[\w\p{L}.%-]+|\b(?:[\w.-]+[\\/]){2,}[\w.-]+)/iu;
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const texts=(v:unknown,max=1500)=>typeof v==='string'?(privateText.test(v)||/[\u0000-\u0008\u000b-\u001f]/.test(v)?hidden:v.slice(0,max)):'';
 const safeCloudLabel=(v:unknown,max=200)=>typeof v==='string'&&!/[\u0000-\u0008\u000b-\u001f]/.test(v)&&!/(?:https?:\/\/|bearer|api[_-]?key|cookie|password|secret|\beyJ)/i.test(v)?v.slice(0,max):'';
 const userText=(v:unknown,max=300)=>{
  if(typeof v!=='string')return '';
- if(share115Text.test(v))return '发送了 115 分享链接';
+ const matches=v.match(share115Text);
+ if(matches&&matches.length){
+  const unique=new Set(matches.map(m=>m.toLowerCase()));
+  return unique.size>=2?`发送了 ${unique.size} 条 115 分享链接`:'发送了 115 分享链接';
+ }
  return texts(v,max);
 };
 const list=(v:unknown,max:number)=>Array.isArray(v)?v.slice(0,max):[];
@@ -118,6 +199,111 @@ function projectShare(v:unknown,admin:boolean):ShareSummary|undefined{
  return out;
 }
 
+function projectSchedule(v:unknown):SchedulePayload|undefined{
+ const s=obj(v);
+ const scope=safeCloudLabel(s.scope,32);
+ const heading=texts(s.heading,120);
+ const today=typeof s.today==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s.today)?s.today:'';
+ if(!scope||!heading)return undefined;
+ const rawSummary=obj(s.summary);
+ const cards=list(s.cards,24).flatMap<ScheduleCard>(raw=>{
+  const c=obj(raw),title=texts(c.title,300),tid=tmdbId(c.tmdb_id);
+  if(!title||!tid)return [];
+  const isoDate=typeof c.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)?c.date:null;
+  const airTime=typeof c.air_time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.air_time)?c.air_time:null;
+  return [{
+   media_type:kind(c.media_type),
+   tmdb_id:tid,
+   title,
+   year:year(c.year),
+   poster:tmdbPoster(c.poster),
+   subscribed:c.subscribed===true,
+   date:isoDate,
+   date_label:safeCloudLabel(c.date_label,60)||undefined,
+   days_until:optCount(c.days_until)??null,
+   countdown_label:safeCloudLabel(c.countdown_label,40)||undefined,
+   air_time:airTime,
+   episode_code:safeCloudLabel(c.episode_code,30)||null,
+   episode_short:safeCloudLabel(c.episode_short,30)||null,
+   episode_name:texts(c.episode_name,120)||null,
+   received:optCount(c.received)??null,
+   aired_episode_count:optCount(c.aired_episode_count)??null,
+   total_episodes:optCount(c.total_episodes)??null,
+   missing_count:count(c.missing_count),
+   progress_label:safeCloudLabel(c.progress_label,80)||undefined,
+   schedule_state:safeCloudLabel(c.schedule_state,32)||'tracking',
+   schedule_label:safeCloudLabel(c.schedule_label,32)||'持续追踪',
+   reason:texts(c.reason,200)||undefined,
+   is_projected:c.is_projected===true,
+  }];
+ });
+ return {
+  scope,
+  heading,
+  today,
+  summary:{
+   total:count(rawSummary.total),
+   tv_count:count(rawSummary.tv_count),
+   movie_count:count(rawSummary.movie_count),
+   today_count:optCount(rawSummary.today_count),
+   silent_count:optCount(rawSummary.silent_count),
+   upcoming_movies_count:optCount(rawSummary.upcoming_movies_count),
+   subscribed_count:optCount(rawSummary.subscribed_count),
+  },
+  cards,
+ };
+}
+
+function projectBatch(v:unknown,admin:boolean):BatchSharePayload|undefined{
+ if(!admin)return undefined;
+ const b=obj(v);
+ const batchId=typeof b.batch_id==='string'&&/^[A-Za-z0-9_-]{4,32}$/.test(b.batch_id)?b.batch_id:'';
+ if(!batchId)return undefined;
+ const rawCounts=obj(b.counts);
+ const items=list(b.items,20).flatMap<BatchShareItem>(raw=>{
+  const it=obj(raw);
+  const idx=optCount(it.index);
+  const code=typeof it.code==='string'&&/^[A-Za-z0-9]{4,32}$/.test(it.code)?it.code:'';
+  const status=safeCloudLabel(it.status,24);
+  if(!idx||!code||!status)return [];
+  const share=projectShare(it.share,admin);
+  const itemMedia=media(it.media)||null;
+  const cands=list(it.candidates,8).flatMap(x=>media(x)||[]);
+  const seasons=seasonOptions(it.season_options);
+  return [{
+   index:idx,
+   code,
+   status,
+   status_label:safeCloudLabel(it.status_label,32)||status,
+   hint:safeCloudLabel(it.hint,120)||undefined,
+   media:itemMedia,
+   season:optCount(it.season)??null,
+   candidates:cands.length?cands:undefined,
+   season_options:seasons,
+   share,
+   error_code:safeCloudLabel(it.error_code,48)||null,
+   message:safeCloudLabel(it.message,300)||undefined,
+   user_confirmed:it.user_confirmed===true,
+   password_invalid:it.password_invalid===true,
+  }];
+ });
+ return {
+  batch_id:batchId,
+  total:count(b.total)||items.length,
+  dedup_dropped:optCount(b.dedup_dropped),
+  counts:{
+   ready:count(rawCounts.ready),
+   needs_confirm:count(rawCounts.needs_confirm),
+   needs_password:count(rawCounts.needs_password),
+   invalid:count(rawCounts.invalid),
+   skipped:count(rawCounts.skipped),
+   transferred:count(rawCounts.transferred),
+   failed:count(rawCounts.failed),
+  },
+  items,
+ };
+}
+
 function records(v:unknown,panel:RecordPanel):PosterRecord[]{
  return list(v,200).flatMap<PosterRecord>(raw=>{
   const r=obj(raw),title=texts(r.title,300);
@@ -159,11 +345,14 @@ function project(input:unknown,admin:boolean):Turn|undefined{
    const sources=admin?Object.fromEntries(Object.entries(obj(r.sources)).filter(([key,value])=>['TG 档案','RE0'].includes(key)&&['not_found','mismatch','unavailable','partial','found'].includes(value as string))) as Record<string,string>:undefined;
    const share=projectShare(r.share,admin);
    const seasons=admin?seasonOptions(r.season_options):undefined;
+   const schedule=projectSchedule(r.schedule);
+   const batch=projectBatch(r.batch,admin);
+   const hasScheduleAction=list(obj(r.schedule).cards,24).some(c=>!!obj(c).subscribe_action||!!obj(c).request_action);
    const message=isShareResult?safeCloudLabel(r.message,1500):texts(r.message);
    reply={kind:'result',result:{state,message,error_code:safeCloudLabel(r.error_code,60)||undefined,media:media(r.media),
     items:list(r.items,20).flatMap(x=>media(x)||[]),missing:list(r.missing,120).map(x=>texts(x,80)).filter(Boolean),
-    resources,sources,share,season_options:seasons,
-    needsRecheck:r.needsRecheck===true||!!(r.context||r.action||r.subscribe||r.playback)||admin&&list(r.resources,80).some(x=>!!obj(x).action)}};
+    resources,sources,share,season_options:seasons,schedule,batch,
+    needsRecheck:r.needsRecheck===true||!!(r.context||r.action||r.subscribe||r.playback)||hasScheduleAction||state==='share_batch'||admin&&list(r.resources,80).some(x=>!!obj(x).action)}};
    break;
   }
   default:return; // Pending replies are never saved.

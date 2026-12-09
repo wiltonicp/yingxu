@@ -19,6 +19,76 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#090B11' : '#EEF2F7');
     })();
   </script>
+  <style>
+    @layer base, polish, components, theme;
+    @layer base {
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background-color: #EEF2F7;
+        color: #11141B;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Display", "SF Pro Text", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      }
+      html[data-theme="dark"], html[data-theme="dark"] body {
+        background-color: #090B11;
+        color: #F5F7FA;
+      }
+      .yx-boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
+        background:
+          radial-gradient(circle at 18% 18%, rgba(96, 165, 250, 0.22), transparent 46%),
+          radial-gradient(circle at 82% 84%, rgba(167, 139, 250, 0.18), transparent 48%),
+          #EEF2F7;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      html[data-theme="dark"] .yx-boot-splash {
+        background:
+          radial-gradient(circle at 18% 18%, rgba(10, 132, 255, 0.22), transparent 46%),
+          radial-gradient(circle at 82% 84%, rgba(139, 92, 246, 0.20), transparent 48%),
+          #090B11;
+      }
+      .yx-boot-mark {
+        width: 68px;
+        height: 68px;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 14px 36px -12px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+        animation: yx-boot-breathe 1.8s ease-in-out infinite;
+      }
+      html[data-theme="dark"] .yx-boot-mark {
+        box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.65), 0 4px 14px -4px rgba(10, 132, 255, 0.22);
+      }
+      .yx-boot-mark svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .yx-boot-title {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: rgba(17, 20, 27, 0.72);
+      }
+      html[data-theme="dark"] .yx-boot-title {
+        color: rgba(245, 247, 250, 0.76);
+      }
+      @keyframes yx-boot-breathe {
+        0%, 100% { transform: scale(1); opacity: 0.95; }
+        50% { transform: scale(1.03); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .yx-boot-mark { animation: none; }
+      }
+    }
+  </style>
   <meta name="format-detection" content="telephone=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="映序">
@@ -30,5 +100,5 @@
   <link rel="manifest" href="/site.webmanifest?v=4">
   <title>映序 · 影视订阅</title>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="root"><div class="yx-boot-splash" role="status" aria-label="正在启动映序"><div class="yx-boot-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none"><defs><linearGradient id="b-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#EFF4FA"/></linearGradient><linearGradient id="b-bar-1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0F172A"/><stop offset="100%" stop-color="#1E293B"/></linearGradient><linearGradient id="b-bar-2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#2563EB"/></linearGradient><linearGradient id="b-bar-3" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><rect x="2" y="2" width="116" height="116" rx="27" fill="url(#b-bg)"/><rect x="3" y="3" width="114" height="114" rx="26" fill="none" stroke="#CBD5E1" stroke-opacity="0.7" stroke-width="1.5"/><rect x="44" y="23" width="32" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.45"/><path d="M62.5 57.5 L87.5 32.5 C90.2 29.8 94.6 31.7 94.6 35.5 V49.5 C94.6 51.6 93.8 53.6 92.3 55.1 L66.5 80.9 C63.8 83.6 59.4 81.7 59.4 77.9 V64 C59.4 61.5 60.5 59.2 62.5 57.5 Z" fill="url(#b-bar-2)"/><path d="M51 62 H69 V91.5 C69 94.5 66.5 97 63.5 97 H56.5 C53.5 97 51 94.5 51 91.5 Z" fill="url(#b-bar-3)" opacity="0.92"/><path d="M25.4 35.5 C25.4 31.7 29.8 29.8 32.5 32.5 L66.2 66.2 C68 68 69 70.4 69 73 V84.5 C69 87.5 65.4 89 63.2 86.9 L27.7 51.4 C26.2 49.9 25.4 47.9 25.4 45.8 Z" fill="url(#b-bar-1)"/><circle cx="60" cy="66" r="3.2" fill="#FFFFFF"/></svg></div><span class="yx-boot-title">映序</span></div></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

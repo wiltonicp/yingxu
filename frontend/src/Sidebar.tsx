@@ -2,7 +2,7 @@ import {useEffect,useRef} from 'react';
 import {Brand} from './Brand';
 import {Link,useLocation} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {House,Search,History,ScrollText,LibraryBig,Bookmark,ClipboardCheck,FolderArchive,ListChecks,RadioTower,Sparkles,Users,SlidersHorizontal,Plug,type LucideIcon} from 'lucide-react';
+import {House,Search,History,ScrollText,LibraryBig,Bookmark,ClipboardCheck,FolderArchive,ListChecks,RadioTower,Sparkles,Users,SlidersHorizontal,Plug,ArchiveRestore,type LucideIcon} from 'lucide-react';
 import {api,type User,type MediaRequest} from './api';
 
 export type NavItem=readonly [string,string,LucideIcon];
@@ -49,7 +49,7 @@ export function meSubpageTitle(pathname:string,admin:boolean):string{
   case 'processing-records':return '整理记录';
   case 'channels':return '频道监控';
   case 'processing':return '整理设置';
-  case 'settings':return '连接设置';
+  case 'settings':return pathname.startsWith('/settings/backup')?'备份与恢复':'连接设置';
   case 'users':return '用户管理';
   case 'plugins':return '插件中心';
   case 'logs':return '日志中心';
@@ -91,6 +91,7 @@ export function profileNavGroups(admin:boolean):ProfileNavGroup[]{
    links:[
     ['processing','整理设置',Sparkles,'purple'],
     ['settings','连接设置',SlidersHorizontal,'blue'],
+    ['settings/backup','备份与恢复',ArchiveRestore,'cyan'],
     ['users','用户管理',Users,'teal'],
     ['plugins','插件中心',Plug,'indigo'],
     ['logs','日志中心',ScrollText,'slate'],

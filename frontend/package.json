@@ -1,11 +1,11 @@
 {
   "name": "yingxu-web",
   "private": true,
-  "version": "1.6.1",
+  "version": "1.6.2",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
-    "build": "tsc -b && node tools/clean-dist.mjs && vite build && npm run build:cover",
+    "build": "tsc -b && node tools/clean-dist.mjs && vite build && node tools/stamp-sw.mjs && npm run build:cover",
     "build:cover": "tsc -p tsconfig.cover.json"
   },
   "dependencies": {

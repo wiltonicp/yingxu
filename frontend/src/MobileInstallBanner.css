@@ -1,0 +1,634 @@
+@layer theme {
+/* ============================================================================
+ * Mobile Liquid Glass Install Capsule & Platform Guide Bottom Sheet
+ * ============================================================================ */
+
+/* Dynamic top clearance on mobile primary pages while the floating capsule is visible */
+.app-shell--mobile .workspace > main.workspace-page {
+  transition: padding-top 0.28s var(--spring);
+}
+
+:root.has-mobile-install-banner .app-shell--mobile .workspace > main.workspace-page,
+:root.has-mobile-install-banner .app-shell--mobile .workspace > main.workspace-page[data-page="me"] {
+  padding-top: calc(
+    var(--app-safe-top, env(safe-area-inset-top, 0px)) +
+    12px +
+    var(--mib-banner-height, 54px) +
+    16px
+  );
+}
+
+:root.has-mobile-install-banner .app-shell--mobile .workspace > .mobile-subpage-bar ~ main.workspace-page,
+.app-shell--mobile .workspace > .mobile-subpage-bar ~ main.workspace-page {
+  padding-top: 14px;
+  transition: none;
+}
+
+/* Fixed top-floating capsule layer: above level-1 cards/posters, below toasts/popovers/sheets/dialogs */
+.mib-floating {
+  position: fixed;
+  top: calc(var(--app-safe-top, env(safe-area-inset-top, 0px)) + 12px);
+  left: max(12px, var(--app-safe-left, env(safe-area-inset-left, 0px)));
+  right: max(12px, var(--app-safe-right, env(safe-area-inset-right, 0px)));
+  z-index: 40;
+  max-width: 680px;
+  margin-inline: auto;
+  pointer-events: none;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s var(--spring);
+}
+
+.mib-floating.is-collapsing {
+  opacity: 0;
+  transform: translate3d(0, -14px, 0) scale(0.96);
+  pointer-events: none;
+}
+
+.mib-capsule {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px 9px 12px;
+  border-radius: 999px;
+  font-family: var(--font-ios);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(247, 250, 255, 0.78) 100%
+  );
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.05),
+    0 12px 32px -8px rgba(15, 23, 42, 0.20),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    0 0 0 0.5px rgba(15, 23, 42, 0.09);
+  color: var(--ink-primary);
+}
+
+.mib-floating.is-collapsing .mib-capsule {
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .mib-capsule {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 38, 54, 0.84) 0%,
+    rgba(20, 26, 38, 0.80) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.32),
+    0 14px 36px -8px rgba(0, 0, 0, 0.66),
+    0 4px 12px -2px rgba(0, 0, 0, 0.42),
+    0 0 0 0.5px rgba(0, 0, 0, 0.58);
+}
+
+.mib-logo {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: block;
+  box-shadow: 0 2px 7px -2px rgba(15, 23, 42, 0.22);
+}
+
+:root[data-theme="dark"] .mib-logo {
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.55);
+}
+
+.mib-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mib-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mib-subtitle {
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.28;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mib-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workspace-page .mib-capsule button.mib-install-btn,
+button.mib-install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: linear-gradient(155deg, #2894FF 0%, #007AFF 68%, #0066E0 100%);
+  color: #FFFFFF;
+  font-family: var(--font-ios);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.42),
+    0 4px 12px -3px rgba(0, 122, 255, 0.48);
+  transition: transform 0.18s var(--spring), filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.workspace-page .mib-capsule button.mib-install-btn:hover:not(:disabled),
+button.mib-install-btn:hover:not(:disabled) {
+  background: linear-gradient(155deg, #2894FF 0%, #007AFF 68%, #0066E0 100%);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #FFFFFF;
+  filter: brightness(1.04);
+}
+
+.workspace-page .mib-capsule button.mib-install-btn:active:not(:disabled),
+button.mib-install-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+:root[data-theme="dark"] .workspace-page .mib-capsule button.mib-install-btn,
+:root[data-theme="dark"] button.mib-install-btn {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: linear-gradient(155deg, #2B9BFF 0%, #0A84FF 70%, #006CE6 100%);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.34),
+    0 5px 14px -3px rgba(10, 132, 255, 0.52);
+}
+
+:root[data-theme="dark"] .workspace-page .mib-capsule button.mib-install-btn:hover:not(:disabled),
+:root[data-theme="dark"] button.mib-install-btn:hover:not(:disabled) {
+  background: linear-gradient(155deg, #3AA3FF 0%, #1C8EFF 70%, #0074F0 100%);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #FFFFFF;
+}
+
+.workspace-page .mib-capsule button.mib-close-btn,
+button.mib-close-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: rgba(15, 23, 42, 0.055);
+  color: var(--ink-secondary);
+  box-shadow: none;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s var(--spring);
+}
+
+.workspace-page .mib-capsule button.mib-close-btn:hover:not(:disabled),
+button.mib-close-btn:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.10);
+  border-color: transparent;
+  color: var(--ink-primary);
+}
+
+.workspace-page .mib-capsule button.mib-close-btn:active:not(:disabled),
+button.mib-close-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+:root[data-theme="dark"] .workspace-page .mib-capsule button.mib-close-btn,
+:root[data-theme="dark"] button.mib-close-btn {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: transparent;
+  color: var(--ink-secondary);
+}
+
+:root[data-theme="dark"] .workspace-page .mib-capsule button.mib-close-btn:hover:not(:disabled),
+:root[data-theme="dark"] button.mib-close-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: transparent;
+  color: var(--ink-primary);
+}
+
+@media (max-width: 360px) {
+  .mib-capsule {
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+    border-radius: 22px;
+  }
+  .mib-title {
+    font-size: 12.5px;
+  }
+  .mib-subtitle {
+    font-size: 11px;
+  }
+  button.mib-install-btn {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+}
+
+/* Profile page lightweight install row inside "外观与偏好" */
+.workspace-page .me-group-card button.me-row.me-install-row,
+button.me-row.me-install-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 9px 14px;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  text-align: left;
+  box-shadow: none;
+  font-family: var(--font-ios);
+  transition: background-color 0.16s ease;
+}
+
+.workspace-page .me-group-card button.me-row.me-install-row:hover:not(:disabled),
+button.me-row.me-install-row:hover:not(:disabled) {
+  background: var(--glass-item-hover);
+  border-color: var(--divider);
+}
+
+.workspace-page .me-group-card button.me-row.me-install-row:active:not(:disabled),
+button.me-row.me-install-row:active:not(:disabled) {
+  background: var(--glass-subsurface-strong);
+  transform: none;
+}
+
+.me-install-hint {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+}
+
+/* Portal Bottom Sheet Overlay & Liquid Glass Surface */
+.mib-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 10px 0;
+  background: rgba(12, 18, 30, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.mib-sheet-backdrop.is-open {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .mib-sheet-backdrop {
+  background: rgba(0, 0, 0, 0.56);
+}
+
+.mib-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: min(86dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 6px 20px calc(20px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  border-radius: 30px 30px 0 0;
+  font-family: var(--font-ios);
+  background: rgba(248, 251, 255, 0.88);
+  backdrop-filter: blur(42px) saturate(220%);
+  -webkit-backdrop-filter: blur(42px) saturate(220%);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  border-bottom: 0;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    0 -14px 48px -12px rgba(15, 23, 42, 0.22),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  color: var(--ink-primary);
+  transform: translateY(36px);
+  opacity: 0.96;
+  transition: transform 0.32s var(--spring), opacity 0.24s ease;
+}
+
+.mib-sheet.is-open {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .mib-sheet {
+  background: rgba(24, 29, 43, 0.90);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.22),
+    0 -18px 54px -10px rgba(0, 0, 0, 0.68),
+    0 0 0 0.5px rgba(0, 0, 0, 0.55);
+}
+
+.mib-sheet-grab-area {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 12px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.mib-sheet-handle {
+  width: 38px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.18);
+}
+
+:root[data-theme="dark"] .mib-sheet-handle {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+button.mib-sheet-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: var(--glass-subsurface);
+  color: var(--ink-secondary);
+  box-shadow: none;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s var(--spring);
+}
+
+button.mib-sheet-close:hover {
+  background: var(--glass-item-hover);
+  color: var(--ink-primary);
+}
+
+button.mib-sheet-close:active {
+  transform: scale(0.92);
+}
+
+.mib-sheet-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 2px 16px 16px;
+}
+
+.mib-sheet-appicon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 2px;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 12px 28px -8px rgba(0, 122, 255, 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="dark"] .mib-sheet-appicon {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 32px -8px rgba(0, 0, 0, 0.62);
+}
+
+.mib-sheet-appicon img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+}
+
+.mib-sheet-title {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.mib-sheet-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  max-width: 310px;
+}
+
+.mib-step-list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    0 4px 16px -6px rgba(15, 23, 42, 0.08),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .mib-step-list {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 20px -8px rgba(0, 0, 0, 0.40);
+}
+
+.mib-step-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+}
+
+.mib-step-item + .mib-step-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50px;
+  right: 14px;
+  height: 1px;
+  background: var(--divider);
+  opacity: 0.78;
+}
+
+.mib-step-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--glass-info-bg);
+  border: 1px solid var(--glass-info-border);
+  color: var(--glass-info-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mib-step-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.mib-step-copy p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  text-wrap: pretty;
+}
+
+.mib-step-copy strong {
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.mib-step-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+}
+
+.mib-step-glyph.is-blue {
+  background: rgba(0, 122, 255, 0.12);
+  border-color: rgba(0, 122, 255, 0.20);
+  color: #007AFF;
+}
+
+.mib-step-glyph.is-indigo {
+  background: rgba(88, 86, 214, 0.12);
+  border-color: rgba(88, 86, 214, 0.20);
+  color: #5856D6;
+}
+
+.mib-step-glyph.is-green {
+  background: rgba(52, 199, 89, 0.13);
+  border-color: rgba(52, 199, 89, 0.24);
+  color: #16A34A;
+}
+
+:root[data-theme="dark"] .mib-step-glyph.is-blue {
+  background: rgba(10, 132, 255, 0.22);
+  border-color: rgba(10, 132, 255, 0.34);
+  color: #60A5FA;
+}
+
+:root[data-theme="dark"] .mib-step-glyph.is-indigo {
+  background: rgba(94, 92, 230, 0.24);
+  border-color: rgba(94, 92, 230, 0.36);
+  color: #A5B4FC;
+}
+
+:root[data-theme="dark"] .mib-step-glyph.is-green {
+  background: rgba(48, 209, 88, 0.22);
+  border-color: rgba(48, 209, 88, 0.34);
+  color: #4ADE80;
+}
+
+button.mib-sheet-done {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  background: linear-gradient(155deg, #2894FF 0%, #007AFF 68%, #0066E0 100%);
+  color: #FFFFFF;
+  font-family: var(--font-ios);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.40),
+    0 8px 22px -6px rgba(0, 122, 255, 0.48);
+  transition: transform 0.18s var(--spring), filter 0.18s ease;
+}
+
+button.mib-sheet-done:hover {
+  filter: brightness(1.04);
+}
+
+button.mib-sheet-done:active {
+  transform: scale(0.985);
+}
+
+:root[data-theme="dark"] button.mib-sheet-done {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(155deg, #2B9BFF 0%, #0A84FF 70%, #006CE6 100%);
+  box-shadow:
+    inset 0 1px 0.8px rgba(255, 255, 255, 0.32),
+    0 10px 26px -6px rgba(10, 132, 255, 0.54);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell--mobile .workspace > main.workspace-page,
+  .mib-floating,
+  .mib-sheet-backdrop,
+  .mib-sheet,
+  button.mib-install-btn,
+  button.mib-sheet-done {
+    transition: none;
+  }
+}
+}

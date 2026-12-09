@@ -3,17 +3,20 @@ import {Link} from 'react-router-dom';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
 import {
   Bookmark,
+  CalendarDays,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Clock,
   Compass,
   Flame,
   FolderInput,
   HelpCircle,
   Inbox,
   KeyRound,
+  Layers,
   Link2,
   ListChecks,
   LoaderCircle,
@@ -21,6 +24,7 @@ import {
   Moon,
   Search,
   Settings,
+  SkipForward,
   Sparkles,
   Star,
   Sun,
@@ -34,7 +38,20 @@ import {api, type Media, type MediaRequest, type Subscription} from './api';
 import './AiFindPage.css';
 import {XiaoyingPosterRecords, latestRecords, subscriptionRecords, type LatestMedia, type PosterRecord} from './XiaoyingSubscriptions';
 import {readXiaoyingPreferences, xiaoyingExpiry} from './XiaoyingPreferences';
-import {clearXiaoyingHistory, readXiaoyingHistory, writeXiaoyingHistory, type Ack, type Result, type Reply, type ShareCandidate, type Turn, type RecordPanel} from './XiaoyingHistory';
+import {
+  clearXiaoyingHistory,
+  readXiaoyingHistory,
+  writeXiaoyingHistory,
+  type Ack,
+  type BatchShareItem,
+  type BatchSharePayload,
+  type RecordPanel,
+  type Reply,
+  type Result,
+  type ScheduleCard,
+  type ShareCandidate,
+  type Turn,
+} from './XiaoyingHistory';
 
 type Task = {title: string; state: string; job_id?: number; at: number};
 type RankingItem = Media & {overview?: string; score?: number | null};
@@ -119,11 +136,56 @@ const shortcuts = [
   {name: '任务', alias: 'renwu', title: '任务进度', action: 'tasks', hint: '查看提交、转存、整理和审核进度', color: '#0EA5E9'},
   {name: '排行榜', alias: 'paihangbang', title: '本周热榜', action: 'ranking', hint: '查看 TMDB 本周热门影视', color: '#FF9500'},
   {name: '待审核', alias: 'daishenhe', title: '待审核申请', action: 'reviews', hint: '查看待审核的订阅申请', color: '#AF52DE'},
-  {name: '帮助', alias: 'help', title: '使用帮助', action: 'help', hint: '查看找片、订阅与 115 分享链接转存入库说明', color: '#0A84FF'},
+  {name: '帮助', alias: 'help', title: '使用帮助', action: 'help', hint: '查看找片、追剧日历与 115 链接批量转存说明', color: '#0A84FF'},
   {name: '清空', alias: 'qingkong', title: '清空对话', action: 'clear', hint: '只清除本地对话，不取消任务', color: '#8E8E93'},
 ] as const;
 
-const share115Pattern = /(?:https?:\/\/)?(?:(?:www\.)?(?:115\.com|115cdn\.com|anxia\.com|115vod\.com)\/s\/|share\.115\.com\/)[A-Za-z0-9]+/i;
+const share115Pattern = /(?:https?:\/\/)?(?:(?:www\.)?(?:115\.com|115cdn\.com|anxia\.com|115vod\.com)\/s\/|share\.115\.com\/)[A-Za-z0-9]+/gi;
+const scheduleHintPattern = /(?:今天|今日|今晚|明天|明日|这周|本周|下周|未来|最近|近期).*(?:更新|追剧|排期|日历|看啥|看什么|更啥|更什么|上映)|(?:待上映|即将上映|追剧日历|订阅日历|什么时候上映|什么时候更|下一集什么时候|几点更|周几更)/;
+
+function countShareLinks(text: string) {
+  const matches = text.match(share115Pattern);
+  if (!matches) return 0;
+  return new Set(matches.map(m => m.toLowerCase())).size;
+}
+
+function scheduleTone(state: string) {
+  switch (state) {
+    case 'airing_today':
+      return 'today';
+    case 'waiting_air':
+      return 'silent';
+    case 'upcoming_silent':
+      return 'upcoming';
+    case 'missing_aired':
+      return 'missing';
+    case 'ended':
+      return 'ended';
+    default:
+      return 'neutral';
+  }
+}
+
+function batchStatusTone(status: string) {
+  switch (status) {
+    case 'ready':
+      return 'ready';
+    case 'needs_confirm':
+      return 'confirm';
+    case 'needs_password':
+      return 'password';
+    case 'invalid':
+      return 'invalid';
+    case 'skipped':
+      return 'skipped';
+    case 'transferred':
+      return 'transferred';
+    case 'failed':
+      return 'failed';
+    default:
+      return 'neutral';
+  }
+}
 
 function formatBytes(size?: number | null) {
   if (typeof size !== 'number' || !Number.isFinite(size) || size <= 0) return '';
@@ -139,7 +201,11 @@ function searchError(error: unknown) {
     '请先搜索，再选择候选作品': '小映还没有候选清单。请先告诉我片名。',
     '该序号不在候选中': '这个序号不在候选清单里。请选一个现有序号。',
     '当前状态不支持候选项选择': '当前对话状态不支持点选候选，请重新发送消息或 115 分享链接。',
-    '请只输入片名和筛选条件，不要输入链接或凭证': '请不要在对话里发非 115 链接或凭证；找片时告诉小映片名和筛选条件，转存入库可直接粘贴 115 分享链接。',
+    '批量 115 分享队列已过期或已结束，请重新发送分享链接': detail,
+    '请输入有效的 4–8 位字母/数字提取码': detail,
+    '请指定要操作的队列条目序号': detail,
+    '单条查找消息过长，请精简片名和筛选条件': detail,
+    '请只输入片名和筛选条件，不要输入链接或凭证': '请不要在对话里发非 115 链接或凭证；找片时告诉小映片名和筛选条件，转存入库可直接粘贴单条或多条 115 分享链接。',
     '仅管理员可执行 115 分享转存与整理入库；如需观影，可直接告诉小映片名提交订阅申请。': detail,
     '小映还没启用，或模型还没配置好。请联系管理员。': detail,
     '小映管家尚未启用（服务端环境变量 YINGXU_AI_FIND_ENABLED 未开启）。': detail,
@@ -645,6 +711,366 @@ function ReadPanel({
   );
 }
 
+function SchedulePosterCard({
+  card,
+  admin,
+  actionable,
+  busy,
+  onConfirm,
+}: {
+  card: ScheduleCard;
+  admin: boolean;
+  actionable: boolean;
+  busy: boolean;
+  onConfirm: (token: string, waitMsg: string) => void;
+}) {
+  const tone = scheduleTone(card.schedule_state);
+  const epDisplay = card.episode_short || card.episode_code;
+  const countdownHighlight = card.days_until === 0 || card.days_until === 1;
+  return (
+    <article className={'af-sched-card af-sched-card--' + tone}>
+      <Link className="af-sched-poster" to={`/media/${card.media_type}/${card.tmdb_id}`} title={card.title}>
+        {card.poster ? (
+          <img src={'https://image.tmdb.org/t/p/w185' + card.poster} alt="" loading="lazy" />
+        ) : (
+          <Compass size={22} aria-hidden="true" />
+        )}
+      </Link>
+      <div className="af-sched-body">
+        <div className="af-sched-top">
+          <Link className="af-sched-title" to={`/media/${card.media_type}/${card.tmdb_id}`}>
+            {card.title}
+          </Link>
+          <span className={'af-sched-badge af-sched-badge--' + tone}>{card.schedule_label}</span>
+        </div>
+
+        <div className="af-sched-meta">
+          {card.date_label && <span className="af-sched-chip">{card.date_label}</span>}
+          {card.countdown_label && (
+            <span className={'af-sched-chip' + (countdownHighlight ? ' af-sched-chip--accent' : '')}>
+              {card.countdown_label}
+            </span>
+          )}
+          {epDisplay && <span className="af-sched-chip af-sched-chip--ep">{epDisplay}</span>}
+          {card.air_time && (
+            <span className="af-sched-chip af-sched-chip--time">
+              <Clock size={11} aria-hidden="true" />
+              {card.air_time}
+            </span>
+          )}
+        </div>
+
+        <p className="af-sched-progress">
+          {card.progress_label || card.reason || (card.media_type === 'movie' ? '电影' : '剧集')}
+        </p>
+
+        {!card.subscribed && actionable && (admin ? card.subscribe_action : card.request_action) && (
+          <div className="af-sched-actions">
+            {admin && card.subscribe_action ? (
+              <button
+                type="button"
+                className="af-sched-sub-btn"
+                disabled={busy}
+                onClick={() => onConfirm(card.subscribe_action!, `小映正在为你订阅《${card.title}》…`)}
+              >
+                <Bookmark size={13} aria-hidden="true" />
+                <span>一键订阅追踪</span>
+              </button>
+            ) : card.request_action ? (
+              <button
+                type="button"
+                className="af-sched-sub-btn"
+                disabled={busy}
+                onClick={() => onConfirm(card.request_action!, `小映正在提交《${card.title}》的订阅申请…`)}
+              >
+                <Bookmark size={13} aria-hidden="true" />
+                <span>一键申请订阅</span>
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function BatchQueueSection({
+  batch,
+  done,
+  actionable,
+  busy,
+  hasContext,
+  admin,
+  liveTaskByJobId,
+  onSelectCandidate,
+  onSubmitPassword,
+  onSkipItem,
+  onConfirmReady,
+  onCancelBatch,
+  onOpenTasks,
+}: {
+  batch: BatchSharePayload;
+  done: boolean;
+  actionable: boolean;
+  busy: boolean;
+  hasContext: boolean;
+  admin: boolean;
+  liveTaskByJobId: Map<number, Task>;
+  onSelectCandidate: (itemIndex: number, position: number, season?: number) => void;
+  onSubmitPassword: (itemIndex: number, password: string) => void;
+  onSkipItem: (itemIndex: number) => void;
+  onConfirmReady: () => void;
+  onCancelBatch: () => void;
+  onOpenTasks: () => void;
+}) {
+  const [pwdDrafts, setPwdDrafts] = useState<Record<number, string>>({});
+  const interactive = !done && actionable && hasContext;
+  const c = batch.counts;
+  const unresolvedCount = c.needs_confirm + c.needs_password;
+
+  return (
+    <div className="af-batch-wrap">
+      <div className="af-batch-summary">
+        <span className="af-batch-pill">共 {batch.total} 条</span>
+        {c.ready > 0 && <span className="af-batch-pill af-batch-pill--ready">就绪 {c.ready}</span>}
+        {c.needs_confirm > 0 && <span className="af-batch-pill af-batch-pill--confirm">需确认 {c.needs_confirm}</span>}
+        {c.needs_password > 0 && <span className="af-batch-pill af-batch-pill--password">缺提取码 {c.needs_password}</span>}
+        {c.invalid > 0 && <span className="af-batch-pill af-batch-pill--invalid">失效 {c.invalid}</span>}
+        {c.transferred > 0 && <span className="af-batch-pill af-batch-pill--transferred">已转存 {c.transferred}</span>}
+        {c.failed > 0 && <span className="af-batch-pill af-batch-pill--failed">失败 {c.failed}</span>}
+        {c.skipped > 0 && <span className="af-batch-pill af-batch-pill--skipped">已跳过 {c.skipped}</span>}
+      </div>
+
+      <ol className="af-batch-list">
+        {batch.items.map((item: BatchShareItem) => {
+          const tone = batchStatusTone(item.status);
+          const liveTask = item.share?.job_id ? liveTaskByJobId.get(item.share.job_id) : undefined;
+          const liveBadge = liveTask ? taskProgressMeta[liveTask.state] : undefined;
+          const pwdVal = pwdDrafts[item.index] || '';
+          const rootTitle = item.share?.root_name || item.hint || `分享码 ${item.code}`;
+          return (
+            <li key={item.index + '-' + item.code} className={'af-batch-item af-batch-item--' + tone}>
+              <div className="af-batch-item-head">
+                <div className="af-batch-item-id">
+                  <span className="af-batch-idx">#{item.index}</span>
+                  <span className="af-batch-source" title={rootTitle}>
+                    {rootTitle}
+                  </span>
+                </div>
+                <span className={'af-batch-status af-batch-status--' + tone}>{item.status_label}</span>
+              </div>
+
+              <div className="af-batch-item-body">
+                {item.media ? (
+                  <div className="af-batch-media">
+                    <span className="af-batch-poster">
+                      {item.media.poster ? (
+                        <img src={'https://image.tmdb.org/t/p/w185' + item.media.poster} alt="" loading="lazy" />
+                      ) : (
+                        <Compass size={16} aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="af-batch-media-copy">
+                      <strong>
+                        {item.media.title}
+                        {item.season != null ? ` · 第 ${item.season} 季` : ''}
+                      </strong>
+                      <small>
+                        {item.media.year || '年份未知'} · {item.media.media_type === 'movie' ? '电影' : '剧集'}
+                        {typeof item.share?.video_count === 'number' && item.share.video_count > 0
+                          ? ` · ${item.share.video_count} 个视频`
+                          : ''}
+                        {formatBytes(item.share?.total_size) ? ` · ${formatBytes(item.share?.total_size)}` : ''}
+                      </small>
+                      {item.message && <p className="af-batch-item-msg">{item.message}</p>}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="af-batch-plain">
+                    <small className="af-batch-code">
+                      115 分享码：{item.code}
+                      {typeof item.share?.video_count === 'number' && item.share.video_count > 0
+                        ? ` · ${item.share.video_count} 个视频`
+                        : ''}
+                      {formatBytes(item.share?.total_size) ? ` · ${formatBytes(item.share?.total_size)}` : ''}
+                    </small>
+                    {item.message && <p className="af-batch-item-msg">{item.message}</p>}
+                  </div>
+                )}
+
+                {item.status === 'transferred' && (liveBadge || item.share?.job_id) && (
+                  <div className="af-batch-transfer-meta">
+                    {liveBadge && (
+                      <span
+                        className="af-stage-badge"
+                        style={{background: liveBadge.color + '1F', color: liveBadge.color}}
+                      >
+                        {liveBadge.badge}
+                      </span>
+                    )}
+                    {item.share?.target_path && (
+                      <span className="af-batch-target" title={item.share.target_path}>
+                        {item.share.target_path}
+                      </span>
+                    )}
+                    {admin && item.share?.job_id && (
+                      <Link className="af-inline-link" to={`/jobs?job=${item.share.job_id}`}>
+                        任务 #{item.share.job_id} →
+                      </Link>
+                    )}
+                  </div>
+                )}
+
+                {interactive && item.status === 'needs_password' && (
+                  <div className="af-batch-pwd-row">
+                    <input
+                      type="text"
+                      maxLength={8}
+                      value={pwdVal}
+                      disabled={busy}
+                      placeholder={item.password_invalid ? '提取码有误，请重新输入' : '输入 4 位提取码'}
+                      aria-label={`第 ${item.index} 条提取码`}
+                      onChange={e => setPwdDrafts(prev => ({...prev, [item.index]: e.target.value}))}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' && pwdVal.trim() && !busy) {
+                          e.preventDefault();
+                          onSubmitPassword(item.index, pwdVal.trim());
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="af-batch-mini-primary"
+                      disabled={busy || !pwdVal.trim()}
+                      onClick={() => onSubmitPassword(item.index, pwdVal.trim())}
+                    >
+                      验证提取码
+                    </button>
+                    <button
+                      type="button"
+                      className="af-batch-mini-ghost"
+                      disabled={busy}
+                      onClick={() => onSkipItem(item.index)}
+                    >
+                      <SkipForward size={13} aria-hidden="true" /> 跳过
+                    </button>
+                  </div>
+                )}
+
+                {interactive && item.status === 'needs_confirm' && (
+                  <div className="af-batch-confirm-box">
+                    {!!item.season_options?.length ? (
+                      <div className="af-season-pills">
+                        {item.season_options.map(opt => (
+                          <button
+                            key={opt.season_number}
+                            type="button"
+                            className="af-season-pill"
+                            disabled={busy}
+                            onClick={() => onSelectCandidate(item.index, 1, opt.season_number)}
+                          >
+                            <strong>第 {opt.season_number} 季</strong>
+                            {typeof opt.episode_count === 'number' && opt.episode_count > 0 && (
+                              <span>{opt.episode_count} 集</span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ) : !!item.candidates?.length ? (
+                      <div className="af-batch-cand-list">
+                        {item.candidates.slice(0, 6).map((cand, idx) => (
+                          <button
+                            key={cand.media_type + ':' + cand.tmdb_id}
+                            type="button"
+                            className="af-batch-cand-btn"
+                            disabled={busy}
+                            onClick={() => onSelectCandidate(item.index, idx + 1)}
+                          >
+                            <span className="af-batch-cand-num">{idx + 1}</span>
+                            <span className="af-batch-cand-poster">
+                              {cand.poster ? (
+                                <img src={'https://image.tmdb.org/t/p/w185' + cand.poster} alt="" loading="lazy" />
+                              ) : (
+                                <Compass size={14} aria-hidden="true" />
+                              )}
+                            </span>
+                            <span className="af-batch-cand-copy">
+                              <strong>{cand.title}</strong>
+                              <small>
+                                {cand.year || '年份未知'} · {cand.media_type === 'movie' ? '电影' : '剧集'}
+                              </small>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div className="af-batch-item-tools">
+                      <button
+                        type="button"
+                        className="af-batch-mini-ghost"
+                        disabled={busy}
+                        onClick={() => onSkipItem(item.index)}
+                      >
+                        <SkipForward size={13} aria-hidden="true" /> 跳过第 {item.index} 条
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {interactive && item.status === 'ready' && (
+                  <div className="af-batch-item-tools">
+                    <button
+                      type="button"
+                      className="af-batch-mini-ghost"
+                      disabled={busy}
+                      onClick={() => onSkipItem(item.index)}
+                    >
+                      <SkipForward size={13} aria-hidden="true" /> 暂不转存（跳过）
+                    </button>
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {interactive && (
+        <div className="af-share-footer">
+          <p className="af-share-hint">
+            也可直接打字操作，如「第2条选第一个」「第3条提取码 abcd」「跳过第3条」「全部确认转存」。
+          </p>
+          <div className="af-result-actions">
+            {c.ready > 0 && (
+              <button
+                type="button"
+                className="af-primary"
+                disabled={busy}
+                onClick={onConfirmReady}
+              >
+                {unresolvedCount > 0
+                  ? `确认全部已识别（${c.ready} 条先转存）`
+                  : `全部确认转存并入库（${c.ready} 条）`}
+              </button>
+            )}
+            <button type="button" className="af-secondary" disabled={busy} onClick={onCancelBatch}>
+              取消队列
+            </button>
+          </div>
+        </div>
+      )}
+
+      {done && c.transferred > 0 && (
+        <div className="af-result-actions">
+          <button type="button" className="af-inline af-secondary" onClick={onOpenTasks}>
+            <ListChecks size={16} aria-hidden="true" /> 查看任务进度
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AiFindPage({
   admin,
   account,
@@ -687,7 +1113,7 @@ export default function AiFindPage({
   const [commandError, setCommandError] = useState('');
   const [running, setRunning] = useState(false);
 
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
   const compositionEnded = useRef(-Infinity);
   const sequence = useRef(Math.max(0, ...(initial?.turns.map(x => x.id) || [])));
@@ -710,9 +1136,22 @@ export default function AiFindPage({
       : undefined;
 
   const trackedShareJobIds = admin
-    ? turns
-        .map(t => (t.reply.kind === 'result' && t.reply.result.state === 'share_transferred' ? t.reply.result.share?.job_id : undefined))
-        .filter((x): x is number => typeof x === 'number' && x > 0)
+    ? turns.flatMap(t => {
+        if (t.reply.kind !== 'result') return [];
+        const r = t.reply.result;
+        const ids: number[] = [];
+        if (r.state === 'share_transferred' && typeof r.share?.job_id === 'number' && r.share.job_id > 0) {
+          ids.push(r.share.job_id);
+        }
+        if ((r.state === 'share_batch' || r.state === 'share_batch_done') && r.batch?.items?.length) {
+          for (const it of r.batch.items) {
+            if (it.status === 'transferred' && typeof it.share?.job_id === 'number' && it.share.job_id > 0) {
+              ids.push(it.share.job_id);
+            }
+          }
+        }
+        return ids;
+      })
     : [];
   const shareTasksQuery = useQuery({
     queryKey: ['ai-find-tasks', account],
@@ -908,7 +1347,43 @@ export default function AiFindPage({
     );
   }
 
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }, [text]);
+
   function notifyShareOutcome(found: Result) {
+    if (found.state === 'share_batch_done' && found.batch) {
+      const ok = found.batch.counts.transferred;
+      const fail = found.batch.counts.failed;
+      if (ok > 0 && fail === 0) {
+        showToast(`批量 115 转存完成：成功 ${ok} 条，已触发整理入库`, 'success');
+      } else if (ok > 0 && fail > 0) {
+        showToast(`批量 115 转存完成：成功 ${ok} 条，失败 ${fail} 条`, 'warning');
+      } else if (fail > 0) {
+        showToast(`批量转存未能完成（失败 ${fail} 条）`, 'error');
+      }
+      if (ok > 0) {
+        void Promise.all([
+          cache.invalidateQueries({queryKey: ['jobs']}),
+          cache.invalidateQueries({queryKey: ['overview']}),
+          cache.invalidateQueries({queryKey: ['ai-find-tasks']}),
+          cache.invalidateQueries({queryKey: ['processing-status']}),
+        ]);
+      }
+      return;
+    }
+    if (found.state === 'share_batch' && found.batch && found.batch.counts.transferred > 0) {
+      void Promise.all([
+        cache.invalidateQueries({queryKey: ['jobs']}),
+        cache.invalidateQueries({queryKey: ['overview']}),
+        cache.invalidateQueries({queryKey: ['ai-find-tasks']}),
+        cache.invalidateQueries({queryKey: ['processing-status']}),
+      ]);
+      return;
+    }
     if (found.state !== 'share_transferred') return;
     if (found.share?.skipped_existing) {
       showToast('媒体库已有相同内容，已跳过重复转存', 'info');
@@ -925,6 +1400,38 @@ export default function AiFindPage({
       cache.invalidateQueries({queryKey: ['ai-find-tasks']}),
       cache.invalidateQueries({queryKey: ['processing-status']}),
     ]);
+  }
+
+  async function runBatchSelect(
+    payload: {
+      item_index?: number;
+      position?: number;
+      season?: number;
+      batch_action: 'select' | 'confirm_ready' | 'skip' | 'password';
+      password?: string;
+    },
+    userLabel: string,
+    waitMsg: string
+  ) {
+    if (inFlight.current || !current?.context) return;
+    const id = append(waitMsg, userLabel);
+    try {
+      const found = await api<Result>('/ai-find/select', 'POST', {
+        token: current.context,
+        position: payload.position ?? 1,
+        ...(payload.item_index !== undefined ? {item_index: payload.item_index} : {}),
+        ...(payload.season !== undefined ? {season: payload.season} : {}),
+        ...(payload.password !== undefined ? {password: payload.password} : {}),
+        batch_action: payload.batch_action,
+      });
+      replace(id, {kind: 'result', result: found});
+      notifyShareOutcome(found);
+    } catch (e) {
+      replace(id, {kind: 'error', message: searchError(e)});
+    } finally {
+      inFlight.current = false;
+      setRunning(false);
+    }
   }
 
   async function selectShareChoice(position: number, season?: number, cancel?: boolean) {
@@ -966,23 +1473,32 @@ export default function AiFindPage({
     }
     const picked = position === undefined ? undefined : current?.items?.[position - 1];
     if (position !== undefined && (!picked || !current?.context)) return;
-    const sharePending = current?.state === 'share_need_password' || current?.state === 'share_confirm';
+    const sharePending =
+      current?.state === 'share_need_password' ||
+      current?.state === 'share_confirm' ||
+      current?.state === 'share_batch';
     const ordinal = position === undefined && current?.context ? ordinalText.exec(value)?.[1] : undefined;
     const typedPick = ordinal
       ? current?.items?.[
           (/^\d+$/.test(ordinal) ? Number(ordinal) : '一二三四五六七八九十'.indexOf(ordinal === '两' ? '二' : ordinal) + 1) - 1
         ]
       : undefined;
-    const isSharePaste = position === undefined && share115Pattern.test(value);
-    const waitingText = isSharePaste
-      ? '小映正在只读解析 115 分享并识别影视信息…'
-      : current?.state === 'share_need_password'
-        ? '小映正在使用提取码读取 115 分享内容…'
-        : current?.state === 'share_confirm'
-          ? '小映正在核对你的确认并处理 115 分享…'
-          : picked || ordinal
-            ? versionWaiting(picked ?? typedPick)
-            : '小映正在看你的消息…';
+    const shareLinkCount = position === undefined ? countShareLinks(value) : 0;
+    const isScheduleAsk = position === undefined && shareLinkCount === 0 && scheduleHintPattern.test(value);
+    const waitingText =
+      shareLinkCount >= 2
+        ? `小映正在批量只读识别 ${shareLinkCount} 条 115 分享链接…`
+        : shareLinkCount === 1
+          ? '小映正在只读解析 115 分享并识别影视信息…'
+          : current?.state === 'share_need_password'
+            ? '小映正在使用提取码读取 115 分享内容…'
+            : current?.state === 'share_confirm' || current?.state === 'share_batch'
+              ? '小映正在处理你的 115 分享队列指令…'
+              : isScheduleAsk
+                ? '小映正在核对你的追剧日历与排期…'
+                : picked || ordinal
+                  ? versionWaiting(picked ?? typedPick)
+                  : '小映正在看你的消息…';
     const id = append(
       waitingText,
       picked ? `《${picked.title}》${picked.year ? `（${picked.year}）` : ''}` : value,
@@ -1074,8 +1590,8 @@ export default function AiFindPage({
           result: {
             state: 'help',
             message: admin
-              ? '我是小映，你可以直接用自然语言和我对话，或者直接把 115 分享链接发给我：'
-              : '我是小映，你可以直接用自然语言找片、查馆藏或提交订阅申请：',
+              ? '我是小映，你可以直接问我追剧排期、找片补集，或者一次粘贴单条 / 多条 115 分享链接交给我批量识别与转存入库：'
+              : '我是小映，你可以直接用自然语言查追剧日历、找片查馆藏，或提交订阅申请：',
           },
         },
       },
@@ -1106,8 +1622,7 @@ export default function AiFindPage({
     input.current?.focus();
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  function triggerSubmit() {
     if (composing.current || performance.now() - compositionEnded.current < 50) return;
     if (menuOpen) {
       if (matching[highlight]) command(matching[highlight]);
@@ -1133,12 +1648,22 @@ export default function AiFindPage({
     void fetchSearch(value);
   }
 
-  function navigateCommands(e: KeyboardEvent<HTMLInputElement>) {
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    triggerSubmit();
+  }
+
+  function navigateCommands(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.nativeEvent.isComposing || e.keyCode === 229 || composing.current) return;
     if (e.key === 'Escape' && menuOpen) {
       e.preventDefault();
       setDismissed(true);
       setSlashForced(false);
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      triggerSubmit();
       return;
     }
     if (!menuOpen || !matching.length) return;
@@ -1279,8 +1804,8 @@ export default function AiFindPage({
             <h1 className="hero-title">你好，我是小映</h1>
             <p>
               {admin
-                ? '今天想看什么？告诉我片名、年份，或直接粘贴 115 分享链接智能转存入库。输入'
-                : '今天想看什么？告诉我片名、年份，或想补的季集。输入'}
+                ? '今天想看什么？问我追剧排期、片名找片，或一次粘贴多条 115 分享链接批量转存入库。输入'
+                : '今天想看什么？问我今天更什么剧、片名找片，或想补的季集。输入'}
               <kbd className="af-kbd">/</kbd>
               可以打开快捷指令。
             </p>
@@ -1353,7 +1878,24 @@ export default function AiFindPage({
                         >
                           {!result.media && (
                             <div className="af-bubble-sender">
-                              {result.state === 'share_need_password' ? (
+                              {result.state === 'schedule' && result.schedule ? (
+                                <div className="af-sender-row">
+                                  <span className="af-share-sender">
+                                    <CalendarDays size={13} aria-hidden="true" /> {result.schedule.heading}
+                                  </span>
+                                  <Link className="af-sender-link" to="/subscriptions?view=calendar">
+                                    完整日历 →
+                                  </Link>
+                                </div>
+                              ) : result.state === 'share_batch' ? (
+                                <span className="af-share-sender">
+                                  <Layers size={13} aria-hidden="true" /> 批量 115 分享队列 · 待确认
+                                </span>
+                              ) : result.state === 'share_batch_done' ? (
+                                <span className="af-share-sender">
+                                  <Layers size={13} aria-hidden="true" /> 批量 115 分享队列 · 处理完成
+                                </span>
+                              ) : result.state === 'share_need_password' ? (
                                 <span className="af-share-sender">
                                   <KeyRound size={13} aria-hidden="true" /> 115 分享 · 需要提取码
                                 </span>
@@ -1413,13 +1955,17 @@ export default function AiFindPage({
                           {result.state === 'help' && (
                             <ul className="af-help-list">
                               <li>
+                                <strong>追剧日历与上映排期</strong>
+                                <span>随时问我「今天有什么更新」「今晚看啥」「这周追什么剧」「有哪些待上映电影」或「《复仇者联盟5》什么时候上映」，直接联动订阅日历与 TMDB 返回带海报排期卡片。</span>
+                              </li>
+                              <li>
                                 <strong>精准找片与补集</strong>
                                 <span>直接输入片名、年份、画质或季集，例如「星际穿越 4K」或「凡人修仙传 第1季」。</span>
                               </li>
                               {admin && (
                                 <li>
-                                  <strong>115 分享链接转存入库</strong>
-                                  <span>直接粘贴 115 分享链接（兼容 115.com / 115cdn.com / anxia.com 及提取码），小映先只读识别影视信息，高置信度直接转存并触发整理入库，不确定时提供带海报候选卡片供你确认。</span>
+                                  <strong>115 分享链接单条 / 批量队列转存入库</strong>
+                                  <span>支持一次粘贴单条或多条 115 分享链接（兼容换行、空格及各自或统一提取码）。小映先去重并逐条只读识别，全部高置信度直接按队列顺序转存入库；遇到缺提取码或不确定条目可点选海报候选、回复「第2条选第一个」「第3条提取码 abcd」「跳过第3条」或一键「确认全部已识别」。</span>
                                 </li>
                               )}
                               <li>
@@ -1427,6 +1973,78 @@ export default function AiFindPage({
                                 <span>输入 <kbd className="af-kbd">/</kbd> 可快速查看订阅、最近入库、任务进度、本周热门榜或清空本地对话。</span>
                               </li>
                             </ul>
+                          )}
+
+                          {result.state === 'schedule' && result.schedule && (
+                            <div className="af-sched-wrap">
+                              {result.schedule.cards.length > 0 && (
+                                <div
+                                  className="af-sched-grid"
+                                  data-single={result.schedule.cards.length === 1 ? 'true' : undefined}
+                                >
+                                  {result.schedule.cards.map((card, idx) => (
+                                    <SchedulePosterCard
+                                      key={card.media_type + ':' + card.tmdb_id + ':' + (card.date || idx)}
+                                      card={card}
+                                      admin={admin}
+                                      actionable={actionable}
+                                      busy={busy}
+                                      onConfirm={(tok, waitMsg) => void confirmAction(turn.id, tok, waitMsg)}
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {(result.state === 'share_batch' || result.state === 'share_batch_done') && result.batch && (
+                            <BatchQueueSection
+                              batch={result.batch}
+                              done={result.state === 'share_batch_done'}
+                              actionable={actionable}
+                              busy={busy}
+                              hasContext={Boolean(result.context)}
+                              admin={admin}
+                              liveTaskByJobId={liveTaskByJobId}
+                              onSelectCandidate={(itemIndex, pos, season) => {
+                                const it = result.batch?.items.find(x => x.index === itemIndex);
+                                const cand = it?.candidates?.[pos - 1];
+                                const label =
+                                  season !== undefined
+                                    ? `第 ${itemIndex} 条选第 ${season} 季`
+                                    : cand
+                                      ? `第 ${itemIndex} 条选《${cand.title}》`
+                                      : `第 ${itemIndex} 条选第 ${pos} 个`;
+                                void runBatchSelect(
+                                  {item_index: itemIndex, position: pos, season, batch_action: 'select'},
+                                  label,
+                                  `小映正在更新第 ${itemIndex} 条识别结果…`
+                                );
+                              }}
+                              onSubmitPassword={(itemIndex, pwd) =>
+                                void runBatchSelect(
+                                  {item_index: itemIndex, password: pwd, batch_action: 'password'},
+                                  `为第 ${itemIndex} 条补充提取码`,
+                                  `小映正在验证第 ${itemIndex} 条提取码并识别内容…`
+                                )
+                              }
+                              onSkipItem={itemIndex =>
+                                void runBatchSelect(
+                                  {item_index: itemIndex, batch_action: 'skip'},
+                                  `跳过第 ${itemIndex} 条`,
+                                  `正在跳过第 ${itemIndex} 条分享链接…`
+                                )
+                              }
+                              onConfirmReady={() =>
+                                void runBatchSelect(
+                                  {batch_action: 'confirm_ready'},
+                                  '全部确认转存',
+                                  '小映正在按队列顺序执行 115 转存并触发整理入库…'
+                                )
+                              }
+                              onCancelBatch={() => void selectShareChoice(1, undefined, true)}
+                              onOpenTasks={() => changePanel('tasks')}
+                            />
                           )}
 
                           {result.share && (result.share.root_name || result.share.video_count) && (
@@ -1855,9 +2473,10 @@ export default function AiFindPage({
                 <ComposerClapperIcon />
               </button>
 
-              <input
+              <textarea
                 ref={input}
                 id="af-text"
+                rows={1}
                 role="combobox"
                 aria-haspopup="listbox"
                 aria-autocomplete="list"
@@ -1866,7 +2485,7 @@ export default function AiFindPage({
                 aria-activedescendant={menuOpen && matching.length ? 'af-command-' + highlight : undefined}
                 autoComplete="off"
                 enterKeyHint="send"
-                maxLength={1000}
+                maxLength={4000}
                 value={text}
                 onKeyDown={navigateCommands}
                 onCompositionStart={() => {
@@ -1884,7 +2503,7 @@ export default function AiFindPage({
                   setIndex(0);
                   setCommandError('');
                 }}
-                placeholder={admin ? '给小映发消息、粘贴 115 链接，或输入 /' : '给小映发消息，或输入 /'}
+                placeholder={admin ? '问追剧排期、找片，或粘贴多条 115 链接，输入 / 打开指令' : '问追剧排期、找片，或输入 / 打开指令'}
               />
 
               <button

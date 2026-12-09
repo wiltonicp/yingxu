@@ -38,6 +38,8 @@
 .processing-records-page .organize-record-card .record-card-actions .receipt-action-group{flex:0 0 auto;width:auto;min-width:0}
 .processing-records-page .organize-record-card .record-card-actions .receipt-action-buttons{display:flex;gap:6px;grid-template-columns:none}
 .processing-records-page .record-card-actions .action-resume{background:light-dark(#edf7f2,#163224);color:light-dark(#288163,#a2e2cc);border-color:light-dark(#d5e9df,#386b52)}
+.processing-records-page .record-card-actions .action-remap{background:linear-gradient(135deg,light-dark(rgba(0,122,255,0.14),rgba(56,152,255,0.24)),light-dark(rgba(88,86,214,0.12),rgba(129,140,248,0.22)));color:light-dark(#005ec4,#93c5fd);border-color:light-dark(rgba(0,122,255,0.28),rgba(96,165,250,0.38));font-weight:600;backdrop-filter:blur(10px)}
+.processing-records-page .record-card-actions .action-remap:hover:not(:disabled){background:linear-gradient(135deg,light-dark(rgba(0,122,255,0.22),rgba(56,152,255,0.34)),light-dark(rgba(88,86,214,0.18),rgba(129,140,248,0.3)));border-color:light-dark(rgba(0,122,255,0.44),rgba(96,165,250,0.55))}
 .processing-records-page .record-card-actions .action-inspect{background:light-dark(#eef4fc,#142132);border-color:light-dark(#dce7f6,#254b7e);color:light-dark(#4477b0,#a7c0dd)}
 .processing-records-page .record-card-actions .receipt-action-buttons svg{width:14px;height:14px}
 .processing-records-page .record-card-actions button:disabled{opacity:.4;background:light-dark(#f1f3f6,#1c222b);color:light-dark(#9aa6b5,#b4bfd0);border-color:light-dark(#e7ebf0,#3d4e66)}
@@ -52,8 +54,9 @@
  .processing-records-page .expanded-filter-row{align-items:flex-start;gap:8px;padding:6px 0}.processing-records-page .expanded-filter-label{font-size:12px;width:28px;padding-top:8px;line-height:1.4}.processing-records-page .expanded-filter-options{flex:1;flex-wrap:wrap;overflow-x:visible;gap:6px;padding:2px 0}.processing-records-page .filter-chip{flex:none;min-height:34px;padding:6px 11px;font-size:12px}
  .processing-records-page .organize-record-list{gap:12px;grid-template-columns:minmax(0,1fr)}.processing-records-page .organize-record-card{padding:14px;border-radius:13px}.processing-records-page .record-card-heading{gap:8px}.processing-records-page .record-card-heading h3{font-size:16px}.processing-records-page .record-card-heading .status-pill{padding:4px 7px;font-size:12px}.processing-records-page .record-filename{font-size:13px;margin-top:9px;min-height:0;-webkit-line-clamp:2}
  .processing-records-page .record-card-bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:8px;padding-top:10px}.processing-records-page .record-card-bottom time{font-size:12px}
- .processing-records-page .organize-record-card .record-card-actions{display:flex;flex-wrap:nowrap;justify-content:stretch;width:100%;gap:8px}
- .processing-records-page .organize-record-card .record-card-actions>button{flex:1 1 0;width:0;min-width:0;min-height:44px;height:44px;padding:8px 6px;font-size:13px}
+ .processing-records-page .organize-record-card .record-card-actions{display:flex;flex-wrap:wrap;justify-content:stretch;width:100%;gap:8px}
+ .processing-records-page .organize-record-card .record-card-actions>button{flex:1 1 0;width:auto;min-width:0;min-height:44px;height:44px;padding:8px 8px;font-size:13px}
+ .processing-records-page .organize-record-card .record-card-actions>button.action-remap{flex:1.8 1 auto;min-width:128px}
  .processing-records-page .organize-record-card .record-card-actions .receipt-action-group{flex:1 1 0;width:0;min-width:0;grid-column:auto}
  .processing-records-page .organize-record-card .record-card-actions .receipt-action-buttons{display:flex;width:100%}.processing-records-page .organize-record-card .record-card-actions .receipt-action-buttons button{width:100%;min-height:44px;height:44px;padding:8px 6px;font-size:13px;flex:1 1 0}
 }

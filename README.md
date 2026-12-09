@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.1-2563eb?style=flat-square" alt="版本 1.6.1" />
+  <img src="https://img.shields.io/badge/version-1.6.2-2563eb?style=flat-square" alt="版本 1.6.2" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.1-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.1" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.2-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.2" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.1**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.2**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.1 目标 |
+| 项目 | v1.6.2 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.1`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.1`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.2`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.2`。
 
 部署前请确认：
 
@@ -298,6 +298,14 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.2 订阅日历与排期搜剧、小映双升级、纠偏备份与移动端 PWA 秒开
+
+- 订阅日历与 TMDB 排期智能静默搜剧：订阅页新增 31 天按日排期条（每日直显星期与更新部数）、类型筛选联动及当日海报墙；全链路接入排期守门，待上映电影上映前静默跳过、连载剧追平已播集后静默至下集播出日期或自定义 HH:MM 时刻再搜，缺集照常补齐且手动触发自动豁免。
+- Emby 核对与 TMDB 刷新彻底解耦：持久化保存 TMDB 完结状态与分季总集数快照（已完结剧不再重复后台请求 TMDB，连载剧按 12 小时周期刷新）；TMDBMetadata 升级 HTTP 连接池复用与 2 次指数退避重试，已有缓存时偶发网络抖动优雅降级不误挂红标。
+- 小映管家双升级（日历问答 + 批量 115 链接队列）：支持自然提问「今天/本周有什么更新」「某某电影何时上映」并直接返回带海报的排期卡片；支持单次发送多条 115 分享链接自动去重并建立处理队列，只读识别后支持逐条或统一确认，按顺序隔离转存并自动整理入库。
+- 整理记录人工纠偏重入库 & 系统配置一键备份恢复：整理记录中未识别或失败条目支持弹窗实时搜索 TMDB、选定影视作品与季号后一键重新整理入库；系统管理新增配置、订阅与整理规则一键 JSON 导出（支持敏感凭据开关），导入前提供完整预检并采用原子事务回滚保护。
+- 移动端 PWA 秒开与顶部悬浮安装引导：手机浏览器顶部新增固定悬浮液态玻璃「安装到桌面」胶囊与分平台引导（Android 原生安装 / iOS Safari / 微信内置浏览器），并补齐生产模式轻量安全分级 Service Worker 静态资源缓存、冷启动防白屏与弱网离线兜底。
 
 ## v1.6.1 小映 115 分享智能入库、移动端专属「我的」与「序 · 折光」品牌升级
 

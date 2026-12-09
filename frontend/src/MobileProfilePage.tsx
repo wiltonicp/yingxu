@@ -17,6 +17,7 @@ import {NotificationCenter} from './NotificationCenter';
 import {profileNavGroups} from './Sidebar';
 import {useColorMode, type ColorMode} from './Theme';
 import {useConfirm} from './themes/LiquidGlassPrimitives';
+import {MobileInstallProfileEntry} from './MobileInstallBanner';
 import {XiaoyingPreferences} from './XiaoyingPreferences';
 
 export interface MobileProfilePageProps {
@@ -230,6 +231,7 @@ export function MobileProfilePage({
           <div className="me-pref-xiaoying">
             <XiaoyingPreferences key={user.id} id={user.id} />
           </div>
+          <MobileInstallProfileEntry />
         </div>
       </section>
 

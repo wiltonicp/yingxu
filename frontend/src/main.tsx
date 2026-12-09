@@ -11,7 +11,13 @@ import './WorkspacePolish.css';
 import './Theme.css';
 import './themes/ios26.css';
 import './themes/ios26-workspace.css';
+import './MobileInstallBanner.css';
 import './Theme';
+import {initMobileInstallCapture} from './MobileInstallBanner';
+import {initServiceWorker} from './serviceWorker';
+
+initMobileInstallCapture();
+initServiceWorker();
 
 const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}});
 client.setQueryDefaults(['discover-view'],{gcTime:60*60*1000});

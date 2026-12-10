@@ -27,6 +27,8 @@ export const DOMAIN_QUERY_KEYS:Record<QueryDomain,readonly string[]>={
  media:['subscriptions','subscription-calendar','requests','overview','catalog-library-status','notifications'],
 };
 
+// confirm: server marked the refusal as overridable by an explicit second confirmation.
+export class ApiError extends Error{constructor(message:string,public status:number,public confirm:string){super(message);this.name='ApiError';}}
 let csrf='';
 export function setCsrf(token:string){csrf=token;}
 export async function api<T>(path:string,options:ApiOptions):Promise<T>;
@@ -42,6 +44,6 @@ export async function api<T>(path:string,methodOrOptions:string|ApiOptions='GET'
   body:body===undefined?undefined:JSON.stringify(body),
  });
  if(response.status===401&&!['/login','/setup'].includes(path))window.dispatchEvent(new Event('yingxu-session-expired'));
- if(!response.ok){const error=await response.json().catch(()=>({detail:'服务响应格式错误'}));throw new Error(typeof error.detail==='string'?error.detail:'输入格式不正确，请检查字段');}
+ if(!response.ok){const error=await response.json().catch(()=>({detail:'服务响应格式错误'}));throw new ApiError(typeof error.detail==='string'?error.detail:'输入格式不正确，请检查字段',response.status,response.headers.get('X-Yingxu-Confirm')||'');}
  return response.json();
 }

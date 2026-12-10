@@ -6,7 +6,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {ExternalLink,Search,X,FolderOpen,ShieldCheck,HardDrive,ArrowDownToLine,UserRound,FileText,Copy,SlidersHorizontal,RotateCcw} from 'lucide-react';
-import {api} from './api';
+import {api,ApiError} from './api';
 import {Loading} from './Loading';
 import {EmptyState,IosSwitch,useConfirm,useToast} from './themes/LiquidGlassPrimitives';
 type Config={enabled:boolean;cloud_base:string;qpm:number;allow_unlock:boolean;install_id_configured:boolean;install_key_configured:boolean};
@@ -81,7 +81,7 @@ type TransferOffer={offer:string;title:string;points:number;already_unlocked:boo
 type Resource=Re0Resource;
 function ResourceDialog({item,close,allowUnlock,kind,tid}:{item:Resource;close:()=>void;allowUnlock:boolean;kind:string;tid:string}){
  const cache=useQueryClient(),askConfirm=useConfirm(),showToast=useToast(),ref=useRef<HTMLDialogElement>(null);
- const [busy,setBusy]=useState<'transfer'|'copy'|null>(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[job,setJob]=useState<{job_id:number;status:string}|null>(null),[copyBlocked,setCopyBlocked]=useState(false);
+ const [busy,setBusy]=useState<'transfer'|'copy'|null>(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[job,setJob]=useState<{job_id:number;status:string}|null>(null),[copyBlocked,setCopyBlocked]=useState(false),[inventoryBlocked,setInventoryBlocked]=useState(false);
  const resolvedLink=useRef<{share_url:string;access_code:string}|null>(null);
  const spec=resourceSpecs(item);
  useEffect(()=>{ref.current?.showModal();},[]);
@@ -105,23 +105,40 @@ function ResourceDialog({item,close,allowUnlock,kind,tid}:{item:Resource;close:(
    tone:price>0?'warning':'default',
   });
   if(!ok)return;
-  setBusy(action);setError('');setMessage('');
+  setBusy(action);setError('');setMessage('');setInventoryBlocked(false);
   try{
    if(!allowUnlock&&!free){const cfg=await api<Config>('/settings/re0');await api('/settings/re0','PUT',{enabled:cfg.enabled,cloud_base:cfg.cloud_base,qpm:cfg.qpm,allow_unlock:true});await cache.invalidateQueries({queryKey:['re0-settings']});}
-   if(action==='transfer'){
-    const offerKey=['re0-transfer-offer',kind,tid,item.slug];
-    let offer=cache.getQueryData<TransferOffer>(offerKey);
-    if(!offer){offer=await api<TransferOffer>('/re0/transfer/prepare','POST',{slug:item.slug,media_type:kind,tmdb_id:tid});
-     if(offer.points!==price){throw new Error(`当前解锁标价已变为 ${offer.points} 积分，请刷新资源后重新确认。`);}
-     cache.setQueryData(offerKey,offer);
+   const run=async(override:boolean)=>{
+    const extra=override?{override_inventory:true}:{};
+    if(action==='transfer'){
+     const offerKey=['re0-transfer-offer',kind,tid,item.slug];
+     if(override)cache.removeQueries({queryKey:offerKey});
+     let offer=cache.getQueryData<TransferOffer>(offerKey);
+     if(!offer){offer=await api<TransferOffer>('/re0/transfer/prepare','POST',{slug:item.slug,media_type:kind,tmdb_id:tid,...extra});
+      if(offer.points!==price){throw new Error(`当前解锁标价已变为 ${offer.points} 积分，请刷新资源后重新确认。`);}
+      cache.setQueryData(offerKey,offer);
+     }
+     const result=await api<{job_id:number;status:string}>('/re0/transfer','POST',{offer:offer.offer,confirmed:true});setJob(result);markUnlocked();cache.removeQueries({queryKey:offerKey});await cache.invalidateQueries({queryKey:['jobs']});showToast(`已提交入库任务 #${result.job_id}`,'success');
+    }else{
+     const result=await api<{share_url:string;access_code:string}>('/re0/unlock','POST',{slug:item.slug,expected_points:item.unlock_points,confirmed:true,media_type:kind,tmdb_id:tid,...extra});resolvedLink.current=result;markUnlocked();copied(result);
     }
-    const result=await api<{job_id:number;status:string}>('/re0/transfer','POST',{offer:offer.offer,confirmed:true});setJob(result);markUnlocked();cache.removeQueries({queryKey:offerKey});await cache.invalidateQueries({queryKey:['jobs']});showToast(`已提交入库任务 #${result.job_id}`,'success');
-   }else{
-    const result=await api<{share_url:string;access_code:string}>('/re0/unlock','POST',{slug:item.slug,expected_points:item.unlock_points,confirmed:true,media_type:kind,tmdb_id:tid});resolvedLink.current=result;markUnlocked();copied(result);
+   };
+   try{await run(false);}
+   catch(e){
+    // Emby inventory could not settle it: the admin may still proceed after an explicit second confirmation.
+    if(!(e instanceof ApiError)||e.confirm!=='inventory')throw e;
+    const again=await askConfirm({
+     title:'仍要解锁'+(action==='transfer'?'并入库':'并复制链接')+'？',
+     description:e.message+'\n系统无法自动确认该资源与 Emby 已有内容是否重复，继续可能重复入库'+(price?`并扣除 ${price} 积分`:'')+'。\n确认后将跳过 Emby 库存核对，按你的选择继续。',
+     confirmLabel:'仍然继续',
+     tone:'warning',
+    });
+    if(!again)throw e;
+    await run(true);
    }
-  }catch(e){setError((e as Error).message);}finally{setBusy(null);}
+  }catch(e){setInventoryBlocked(e instanceof ApiError&&e.confirm==='inventory');setError((e as Error).message);}finally{setBusy(null);}
  }
- return <dialog ref={ref} className="re0-simple-resource-dialog" onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="dialog-head"><h2>RE0 资源详情</h2><button className="icon-button" aria-label="关闭资源详情" disabled={!!busy} onClick={close}><X/></button></div><div className="dialog-body"><span className="badge">{panLabel(item.pan_type)}</span><h3>{item.title}</h3><p className="re0-detail-remark">{item.remark}</p><div className="re0-tags">{[...new Set([...item.source,...spec.resolutions,...spec.effects,...spec.subtitles])].map((x,i)=><span key={i}>{x}</span>)}</div><p className="muted">{item.share_size||'大小未提供'} · {spec.publisher} · {item.is_unlocked||resolvedLink.current||job?'已解锁':`${item.unlock_points??'未知'} 积分`}</p>{item.validate_message&&<p className="re0-detail-validation">{item.validate_message}</p>}<div className="re0-primary-actions"><button className="primary" disabled={!!busy||!!job||item.pan_type!=='115'||item.unlock_points===null||item.validate_status==='error'} title={item.pan_type!=='115'?'当前一键入库支持115资源':undefined} onClick={()=>void act('transfer')}><ArrowDownToLine size={17}/>{busy==='transfer'?'正在提交…':job?'已提交入库':'一键入库'}</button><button className="re0-secondary" disabled={!!busy||item.unlock_points===null||item.validate_status==='error'} onClick={()=>void act('copy')}><Copy size={17}/>{busy==='copy'?'正在解锁…':'复制链接'}</button></div>{job&&<p className="notice" role="status">已提交入库任务 #{job.job_id}，后台将继续转存、整理和生成STRM。<Link className="text-link" to={'/jobs?job='+job.job_id} onClick={close}>查看任务 →</Link></p>}{message&&<p className="notice" role="status">{message}</p>}{error&&<p className="error" role="alert">{error}{!copyBlocked&&<><br/><Link className="text-link" to="/settings/re0" onClick={close}>查看待核对请求 →</Link></>}</p>}{copyBlocked&&resolvedLink.current&&<textarea className="re0-copy-result" aria-label="已解锁分享链接" readOnly value={resolvedLink.current.share_url+(resolvedLink.current.access_code?'\n提取码：'+resolvedLink.current.access_code:'')} onFocus={e=>e.currentTarget.select()}/>}</div></dialog>;
+ return <dialog ref={ref} className="re0-simple-resource-dialog" onCancel={e=>{e.preventDefault();if(!busy)close();}}><div className="dialog-head"><h2>RE0 资源详情</h2><button className="icon-button" aria-label="关闭资源详情" disabled={!!busy} onClick={close}><X/></button></div><div className="dialog-body"><span className="badge">{panLabel(item.pan_type)}</span><h3>{item.title}</h3><p className="re0-detail-remark">{item.remark}</p><div className="re0-tags">{[...new Set([...item.source,...spec.resolutions,...spec.effects,...spec.subtitles])].map((x,i)=><span key={i}>{x}</span>)}</div><p className="muted">{item.share_size||'大小未提供'} · {spec.publisher} · {item.is_unlocked||resolvedLink.current||job?'已解锁':`${item.unlock_points??'未知'} 积分`}</p>{item.validate_message&&<p className="re0-detail-validation">{item.validate_message}</p>}<div className="re0-primary-actions"><button className="primary" disabled={!!busy||!!job||item.pan_type!=='115'||item.unlock_points===null||item.validate_status==='error'} title={item.pan_type!=='115'?'当前一键入库支持115资源':undefined} onClick={()=>void act('transfer')}><ArrowDownToLine size={17}/>{busy==='transfer'?'正在提交…':job?'已提交入库':'一键入库'}</button><button className="re0-secondary" disabled={!!busy||item.unlock_points===null||item.validate_status==='error'} onClick={()=>void act('copy')}><Copy size={17}/>{busy==='copy'?'正在解锁…':'复制链接'}</button></div>{job&&<p className="notice" role="status">已提交入库任务 #{job.job_id}，后台将继续转存、整理和生成STRM。<Link className="text-link" to={'/jobs?job='+job.job_id} onClick={close}>查看任务 →</Link></p>}{message&&<p className="notice" role="status">{message}</p>}{error&&<p className="error" role="alert">{error}{!copyBlocked&&!inventoryBlocked&&<><br/><Link className="text-link" to="/settings/re0" onClick={close}>查看待核对请求 →</Link></>}</p>}{copyBlocked&&resolvedLink.current&&<textarea className="re0-copy-result" aria-label="已解锁分享链接" readOnly value={resolvedLink.current.share_url+(resolvedLink.current.access_code?'\n提取码：'+resolvedLink.current.access_code:'')} onFocus={e=>e.currentTarget.select()}/>}</div></dialog>;
 }
 
 type Facet='pan'|'resolution'|'effect'|'subtitle'|'publisher';

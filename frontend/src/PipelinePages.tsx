@@ -240,6 +240,20 @@ export function JobsPage({busy,run}:Actions){
    showToast(msg,r.status==='succeeded'||r.skipped_existing?'success':'warning');
   },{domains:['jobs']});
  }
+ async function retryWithOverride(x:Job){
+  const ok=await askConfirm({
+   title:`忽略季集/库存核对并继续转存（任务 #${x.id}）？`,
+   description:`《${x.title}》当前因「${errorLabels[x.error_code]||jobReason(x.status,x.error_code)}」受阻。\n确认后将跳过未识别文件的季集拦截，重新排队转存：已能识别且 Emby 已有的集数仍会自动跳过，缺失集数及未识别文件会转存至待整理目录，后续可在整理记录中修正。`,
+   confirmLabel:'忽略核对并转存',
+   tone:'warning',
+  });
+  if(!ok)return;
+  await run(async()=>{
+   await api('/jobs/'+x.id+'/retry','POST',{override_inventory:true});
+   setMessage(`任务 #${x.id} 已标记忽略库存核对并重新排队。`);
+   showToast(`任务 #${x.id} 已忽略核对并重新排队`,'success');
+  },{domains:['jobs']});
+ }
  const statCards=[
   {key:'all' as const,label:'全部任务',count:summary.total,tone:'all',icon:Layers,pulse:false},
   {key:'active' as const,label:'进行中',count:summary.active,tone:'active',icon:Activity,pulse:summary.active>0},
@@ -343,6 +357,7 @@ export function JobsPage({busy,run}:Actions){
       <div className="job-card-actions">
        {x.status==='queued'&&<button type="button" className="button-success job-action-btn" disabled={busy} onClick={()=>void executeJob(x)}><Play size={13} aria-hidden="true"/><span>执行转存</span></button>}
        {x.error_code==='result_unknown'&&<button type="button" className="button-soft job-action-btn" disabled={busy} onClick={()=>void run(async()=>{const r=await api<{verified:boolean;status:string;not_started?:boolean}>('/jobs/'+x.id+'/reconcile','POST');const msg=r.verified?'已只读核对到接收结果，没有重复转存':r.not_started?'确认未发起接收，已重新排队':'尚未核对完成，保持阻塞';setMessage(msg);showToast(msg,'info');})}><ShieldCheck size={14} aria-hidden="true"/><span>只读核对</span></button>}
+       {isFailed&&['episode_identity_missing','mixed_existing_media','content_identity_conflict'].includes(x.error_code)&&<button type="button" className="button-soft job-action-btn" disabled={busy} onClick={()=>void retryWithOverride(x)}><Play size={13} aria-hidden="true"/><span>忽略核对并转存</span></button>}
        {isFailed&&x.error_code!=='result_unknown'&&x.attempt<5&&<button type="button" className="button-soft job-action-btn" disabled={busy} onClick={()=>void run(async()=>{await api('/jobs/'+x.id+'/retry','POST');setMessage('已重新排队，未执行转存。');showToast(`任务 #${x.id} 已重新排队`,'success');})}><RotateCcw size={13} aria-hidden="true"/><span>重新排队</span></button>}
        <button type="button" className="job-detail-pill" onClick={()=>openDetail(x.id)}><span>查看详情</span><ArrowRight size={14} aria-hidden="true"/></button>
       </div>

@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.3-2563eb?style=flat-square" alt="版本 1.6.3" />
+  <img src="https://img.shields.io/badge/version-1.6.4-2563eb?style=flat-square" alt="版本 1.6.4" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.3-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.3" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.4-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.4" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.3**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.4**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.3 目标 |
+| 项目 | v1.6.4 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.3`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.3`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.4`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.4`。
 
 部署前请确认：
 
@@ -298,6 +298,13 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.4 任务中心受阻转存手动矫正与核对优化
+
+## 任务中心转存核对与手动矫正
+- 任务详情新增「未识别季集的文件」列表，支持逐文件手动指定季号与集号（特辑/先导片可填第 0 季）或勾选跳过不转存，保存后自动重新排队并在后台整理阶段复用该映射。
+- 对因季集或库存核对受阻的转存任务，任务中心新增「忽略核对并转存」二次确认入口；放行后仍自动跳过 Emby 已有集数，仅接收缺失及未识别文件。
+- 修复混入无集号文件时跳过整包别名补查的问题，并打通 RE0 手动「一键入库」二次确认标记至后台转存任务。
 
 ## v1.6.3 RE0 手动解锁与入库确认优化
 

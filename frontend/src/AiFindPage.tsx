@@ -70,7 +70,7 @@ const taskLabels: Record<string, string> = {
   transferring: '正在转存',
   transferred: '已转存，还没整理入库',
   organizing: '已转存，正在整理',
-  organize_failed: '已转存，不过整理没完成。请查看整理记录。',
+  organize_failed: '已转存，不过整理没完成。请前往任务中心查看。',
   failed: '转存没完成，请在任务详情核对来源和授权。',
   needs_check: '结果还没核实，请查看任务进度',
   accepted: '已提交，还没确认入库',
@@ -559,7 +559,7 @@ function ReadPanel({
                             {x.state === 'organize_failed' && (
                               <>
                                 {' · '}
-                                <Link to="/processing-records">查看整理记录</Link>
+                                <Link to="/jobs">查看任务中心</Link>
                               </>
                             )}
                           </>
@@ -2151,8 +2151,8 @@ export default function AiFindPage({
                                     </Link>
                                   )}
                                   {admin && liveState === 'organize_failed' && (
-                                    <Link className="af-inline-link af-share-action-link" to="/processing-records">
-                                      查看整理记录 →
+                                    <Link className="af-inline-link af-share-action-link" to="/jobs">
+                                      查看任务中心 →
                                     </Link>
                                   )}
                                 </div>

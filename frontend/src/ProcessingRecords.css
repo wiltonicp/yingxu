@@ -41,6 +41,8 @@
 .processing-records-page .record-card-actions .action-remap{background:linear-gradient(135deg,light-dark(rgba(0,122,255,0.14),rgba(56,152,255,0.24)),light-dark(rgba(88,86,214,0.12),rgba(129,140,248,0.22)));color:light-dark(#005ec4,#93c5fd);border-color:light-dark(rgba(0,122,255,0.28),rgba(96,165,250,0.38));font-weight:600;backdrop-filter:blur(10px)}
 .processing-records-page .record-card-actions .action-remap:hover:not(:disabled){background:linear-gradient(135deg,light-dark(rgba(0,122,255,0.22),rgba(56,152,255,0.34)),light-dark(rgba(88,86,214,0.18),rgba(129,140,248,0.3)));border-color:light-dark(rgba(0,122,255,0.44),rgba(96,165,250,0.55))}
 .processing-records-page .record-card-actions .action-inspect{background:light-dark(#eef4fc,#142132);border-color:light-dark(#dce7f6,#254b7e);color:light-dark(#4477b0,#a7c0dd)}
+.processing-records-page .record-card-actions .action-delete{background:light-dark(#fff1f2,#31161a);border-color:light-dark(#fecdd3,#7f1d1d);color:light-dark(#d92d20,#fda4af)}
+.processing-records-page .record-card-actions .action-delete:hover:not(:disabled){background:light-dark(#ffe4e6,#451a20);border-color:light-dark(#fda4af,#991b1b)}
 .processing-records-page .record-card-actions .receipt-action-buttons svg{width:14px;height:14px}
 .processing-records-page .record-card-actions button:disabled{opacity:.4;background:light-dark(#f1f3f6,#1c222b);color:light-dark(#9aa6b5,#b4bfd0);border-color:light-dark(#e7ebf0,#3d4e66)}
 .processing-records-page .pagination{margin-top:20px}

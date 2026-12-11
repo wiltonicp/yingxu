@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.4-2563eb?style=flat-square" alt="版本 1.6.4" />
+  <img src="https://img.shields.io/badge/version-1.6.5-2563eb?style=flat-square" alt="版本 1.6.5" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.4-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.4" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.5-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.5" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.4**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.5**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.4 目标 |
+| 项目 | v1.6.5 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.4`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.4`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.5`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.5`。
 
 部署前请确认：
 
@@ -298,6 +298,17 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.5 任务中心合一重构、删除与手动入库智能放行
+
+## 任务中心合一重构
+- 合并原「任务中心」与「整理记录」为单一入口，采用 4 列卡片网格按“一部电影 / 一集剧集”统一展示；顶部精简为「全部 / 成功 / 失败 / 已忽略」4 张筛选卡，原 `/processing-records` 链接自动重定向兼容。
+- 统一「任务详情」弹窗，在当前窗口内直接支持 TMDB 搜索与季集修正，不再嵌套弹窗；「已忽略」合并展示自动跳过的已有剧集与手动忽略项。
+- 新增记录删除能力：支持「仅删除当前记录」与「彻底删除（同步清理 115 视频文件、本地 STRM/NFO 并通知 Emby 刷新）」；失败的 115 转存记录同步支持忽略与删除。
+
+## 手动入库智能放行
+- 用户手动发起的 115 转存遇到包内混入未识别季集文件时不再卡在待接收，已入库集数自动跳过复用，缺失与未识别文件直接转存供后续修正。
+- 从影视详情页手动点入库的单文件电影与剧集，整理阶段直接采信所选 TMDB 身份，不再因英文或别名文件名触发身份冲突；自动订阅与多电影合集包继续保持严格校验。
 
 ## v1.6.4 任务中心受阻转存手动矫正与核对优化
 

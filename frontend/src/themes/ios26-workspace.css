@@ -1042,16 +1042,16 @@ dialog :is(.button-success, .action-resume):not(:disabled):hover {
   background: rgba(52, 199, 89, 0.22);
 }
 
-.workspace-page :is(.danger, .button-danger, .text-danger),
-dialog :is(.danger, .button-danger, .text-danger) {
+.workspace-page :is(.danger, .button-danger, .text-danger, .action-delete),
+dialog :is(.danger, .button-danger, .text-danger, .action-delete) {
   background: var(--glass-danger-bg);
   color: var(--glass-danger-ink);
   border-color: var(--glass-danger-border);
   box-shadow: none;
 }
 
-.workspace-page :is(.danger, .button-danger, .text-danger):not(:disabled):hover,
-dialog :is(.danger, .button-danger, .text-danger):not(:disabled):hover {
+.workspace-page :is(.danger, .button-danger, .text-danger, .action-delete):not(:disabled):hover,
+dialog :is(.danger, .button-danger, .text-danger, .action-delete):not(:disabled):hover {
   background: rgba(255, 59, 48, 0.20);
 }
 
@@ -5777,4 +5777,264 @@ button.me-logout-pill:active:not(:disabled) {
     padding: 12px 11px 11px;
   }
 }
+}
+
+
+/* Full-pipeline task card steps & inline processing failures */
+.job-pipeline-steps {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--glass-subsurface);
+  border: 1px solid var(--divider);
+}
+
+.job-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.job-step b {
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.job-step small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+}
+
+.job-step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--divider);
+}
+
+.job-step.is-done .job-step-dot { background: var(--glass-success-ink); }
+.job-step.is-done small { color: var(--glass-success-ink); }
+.job-step.is-active .job-step-dot { background: var(--glass-info-ink); }
+.job-step.is-active small { color: var(--glass-info-ink); }
+.job-step.is-failed .job-step-dot { background: var(--glass-danger-ink); }
+.job-step.is-failed small { color: var(--glass-danger-ink); }
+
+.job-inline-failures {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--glass-danger-bg);
+  border: 1px solid var(--glass-danger-border);
+}
+
+.job-inline-failure-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.job-inline-failure-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.job-inline-failure-info code {
+  font-size: 12px;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.job-inline-failure-info span {
+  font-size: 12px;
+  color: var(--glass-danger-ink);
+}
+
+.job-inline-fix-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.job-inline-more {
+  align-self: flex-start;
+  font-size: 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.records-embedded-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.records-embedded-bar p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .job-pipeline-steps {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
+
+
+/* Simplified toolbar & minimal job cards */
+.jobs-simple-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jobs-simple-toolbar .jobs-search-capsule {
+  width: 100%;
+  margin: 0;
+}
+
+.jobs-simple-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.jobs-source-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.job-card--simple {
+  padding: 13px 16px;
+  gap: 12px;
+}
+
+.job-head-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.job-simple-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-simple-line.is-error {
+  color: var(--glass-danger-ink);
+  white-space: normal;
+}
+
+
+/* 3-card stat grid, slim transfer alert strip & delete confirmation modal */
+.jobs-stat-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.jobs-transfer-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--glass-info-bg);
+  border: 1px solid var(--glass-info-border);
+  font-size: 13px;
+  color: var(--glass-info-ink);
+}
+
+.jobs-transfer-strip-items {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.job-delete-btn:hover {
+  color: var(--glass-danger-ink);
+  border-color: var(--glass-danger-border);
+}
+
+.delete-mode-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.delete-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--divider);
+  background: var(--glass-subsurface);
+  cursor: pointer;
+}
+
+.delete-mode-card input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.delete-mode-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.delete-mode-card small {
+  color: var(--ink-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.delete-mode-card.is-selected {
+  border-color: var(--ios-blue);
+  background: var(--glass-info-bg);
+}
+
+.delete-mode-card.is-danger.is-selected {
+  border-color: var(--glass-danger-border);
+  background: var(--glass-danger-bg);
+}
+
+.delete-mode-card.is-danger.is-selected b {
+  color: var(--glass-danger-ink);
 }

@@ -39,7 +39,7 @@ export function OverviewPage(){
   ['资源归档',data.counts.resources,'/resources',Archive,'archive'],
   ['订阅追踪',data.counts.subscriptions,'/subscriptions',Bookmark,'subscription'],
   ['等待转存',data.counts.queued,'/jobs',CloudDownload,'transfer'],
-  ['整理待确认',data.counts.attention,'/processing-records',ScanSearch,'attention'],
+  ['整理待确认',data.counts.attention,'/jobs?status=failed',ScanSearch,'attention'],
  ] as const):[];
  const subsystems=data?[
   {name:'频道采集器',active:data.runtime.collector_running,state:data.runtime.collector_running?`运行中 · ${data.runtime.configured_channels} 个频道`:`未启动 · ${data.runtime.configured_channels} 个频道`,to:'/channels',action:'频道监控'},

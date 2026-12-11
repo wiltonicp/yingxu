@@ -1,5 +1,5 @@
 /* Yingxu PWA Service Worker — strict tiered caching, zero API cache, safe updates. */
-const SW_APP_VERSION = '1.6.4';
+const SW_APP_VERSION = '1.6.5';
 const SW_BUILD_TOKEN = '__YINGXU_SW_BUILD__';
 const SW_VERSION = SW_BUILD_TOKEN.includes('YINGXU_SW_BUILD') ? SW_APP_VERSION : SW_BUILD_TOKEN;
 

@@ -90,7 +90,7 @@ export function ManualProcessingTasks({center=false,showSummary=false}:{center?:
      </small>}
     </div>
     <div className="task-capsule-actions">
-     <Link className="task-capsule-link" to="/jobs?view=organize">查看任务中心 <ArrowRight size={13} aria-hidden="true"/></Link>
+     <Link className="task-capsule-link" to="/jobs">查看任务中心 <ArrowRight size={13} aria-hidden="true"/></Link>
      <button type="button" className="icon-button task-capsule-toggle" aria-expanded={!collapsed} aria-label={collapsed?'展开整理进度详情':'收起整理进度详情'} onClick={()=>setCollapsed(v=>!v)}>{collapsed?<ChevronDown size={15}/>:<ChevronUp size={15}/>}</button>
     </div>
    </div>
@@ -189,9 +189,9 @@ export function ManualProcessingTasks({center=false,showSummary=false}:{center?:
        {Array.from(files,([id,file])=><li key={id}>
         <span className="task-file-id">#{id}</span>
         <span className="task-file-status">{labels[file.status]||(file.status==='pending'?'待处理':file.status==='unconfirmed'?'结果待核对':file.status)}{file.error_code?' · '+(processingErrors[file.error_code]||file.error_code):''}</span>
-        <Link className="text-link" to={'/processing-records?file='+encodeURIComponent(id)}>查看文件记录 →</Link>
+        <Link className="text-link" to={'/jobs?q='+encodeURIComponent(id)}>在任务中心查看 →</Link>
        </li>)}
-       {!files.size&&<li><span className="muted">暂无逐文件结果。</span><Link className="text-link" to="/processing-records">查看整理记录 →</Link></li>}
+       {!files.size&&<li><span className="muted">暂无逐文件结果。</span><Link className="text-link" to="/jobs">查看任务中心 →</Link></li>}
       </ul>}
      </div>
      <div className="job-card-actions">

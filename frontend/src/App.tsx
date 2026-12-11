@@ -32,7 +32,15 @@ const MediaDetailPage = lazy(() => import('./DiscoverPages').then(m => ({default
 const LibraryPage = lazy(() => import('./LibraryPage').then(m => ({default: m.LibraryPage})));
 const Subscriptions = lazy(() => import('./SubscriptionPages').then(m => ({default: m.Subscriptions})));
 const Requests = lazy(() => import('./SubscriptionPages').then(m => ({default: m.Requests})));
-const ProcessingRecordsPage = lazy(() => import('./ProcessingRecords').then(m => ({default: m.ProcessingRecordsPage})));
+function ProcessingRecordsRedirect(){
+ const location=useLocation();
+ const current=new URLSearchParams(location.search);
+ const next=new URLSearchParams();
+ const file=current.get('file')||current.get('q');
+ if(file)next.set('q',file);
+ const qs=next.toString();
+ return <Navigate to={qs?'/jobs?'+qs:'/jobs'} replace/>;
+}
 const LogCenterPage = lazy(() => import('./ProcessingRecords').then(m => ({default: m.LogCenterPage})));
 const Re0Page = lazy(() => import('./Re0Pages').then(m => ({default: m.Re0Page})));
 const EmbyPage = lazy(() => import('./EmbyPage').then(m => ({default: m.EmbyPage})));
@@ -159,7 +167,7 @@ export default function App(){
   <Route path="/search" element={<Navigate to="/discover" replace/>}/>
   <Route path="/subscriptions" element={<Subscriptions admin={admin} busy={busy} run={run} open={setDialog}/>}/>
   <Route path="/requests" element={<Requests admin={admin} busy={busy} run={run} open={setDialog}/>}/>
-  {admin&&<><Route path="/drive115" element={<Navigate to="/settings/drive115" replace/>}/><Route path="/telegram" element={<Navigate to="/settings/telegram" replace/>}/><Route path="/settings/:section?" element={<ConnectionSettings busy={busy} run={run}/>}/><Route path="/plugins/:plugin?" element={<PluginsPage/>}/><Route path="/channels" element={<ChannelsPage busy={busy} run={run}/>}/><Route path="/resources" element={<ResourcesPage/>}/><Route path="/jobs" element={<JobsPage busy={busy} run={run}/>}/><Route path="/processing-records" element={<ProcessingRecordsPage/>}/><Route path="/logs" element={<LogCenterPage/>}/><Route path="/users" element={<UserManagement busy={busy}/>}/><Route path="/integrations" element={<Navigate to="/settings/tmdb" replace/>}/><Route path="/emby" element={<Navigate to="/settings/emby" replace/>}/><Route path="/output" element={<Navigate to="/processing/output" replace/>}/><Route path="/processing/:section?" element={<ProcessingWorkspace busy={busy} run={run}/>}/></>}
+  {admin&&<><Route path="/drive115" element={<Navigate to="/settings/drive115" replace/>}/><Route path="/telegram" element={<Navigate to="/settings/telegram" replace/>}/><Route path="/settings/:section?" element={<ConnectionSettings busy={busy} run={run}/>}/><Route path="/plugins/:plugin?" element={<PluginsPage/>}/><Route path="/channels" element={<ChannelsPage busy={busy} run={run}/>}/><Route path="/resources" element={<ResourcesPage/>}/><Route path="/jobs" element={<JobsPage busy={busy} run={run}/>}/><Route path="/processing-records" element={<ProcessingRecordsRedirect/>}/><Route path="/logs" element={<LogCenterPage/>}/><Route path="/users" element={<UserManagement busy={busy}/>}/><Route path="/integrations" element={<Navigate to="/settings/tmdb" replace/>}/><Route path="/emby" element={<Navigate to="/settings/emby" replace/>}/><Route path="/output" element={<Navigate to="/processing/output" replace/>}/><Route path="/processing/:section?" element={<ProcessingWorkspace busy={busy} run={run}/>}/></>}
   <Route path="*" element={<Navigate to={admin?"/overview":"/discover"} replace/>}/>
  </Routes></Suspense></main>
  <nav className="mobile-nav" aria-label="底部主导航">
@@ -304,7 +312,7 @@ function PolicyEditor({busy,run,section}:{busy:boolean;run:Actions['run'];sectio
   if(!ok)return;
   await run(async()=>{
    await submitProcessing({kind:'scan'});
-   const msg='已提交后台整理，可切换页面或关闭浏览器；请在后台任务和整理记录查看进度。';
+   const msg='已提交后台整理，可切换页面或关闭浏览器；请在任务中心查看进度。';
    setMessage(msg);
    showToast('已提交后台整理任务','success');
   },{domains:['processing']});
@@ -376,7 +384,7 @@ function PolicyEditor({busy,run,section}:{busy:boolean;run:Actions['run'];sectio
     {progress.data?.last_run&&<p className="muted">上次：{processingStates[progress.data.last_run.status]||progress.data.last_run.status} · 完成 {progress.data.last_run.completed_files} 个视频 · 跳过 {progress.data.last_run.skipped_files||0} 个已有版本 · 待确认 {progress.data.last_run.identification_failures||0} 个</p>}
     {progress.data?.error&&<div className="error"><p>{progress.data.error}</p><div className="card-actions"><NavLink className="text-link" to="/logs">查看日志中心 →</NavLink><button type="button" disabled={busy} onClick={()=>void run(async()=>{await api('/processing/scheduler/restart','POST');showToast('已重新启动定时整理调度器','success');},{domains:['processing']})}>重新启动调度器</button></div></div>}
     {progress.data?.receipts.map(row=><div className="record" key={row.file_id}><div><b>{row.filename}</b><small>{processingErrors[row.error_code]||row.error_code} · 阶段 {processingSteps[row.step]||row.step}</small>{row.cleanup_pending&&<small className="error">新版已发布，旧版清理未完成；请先只读核对。</small>}</div><ProcessingReceiptActions fileId={row.file_id} updatedAt={row.updated_at||0} disabled={busy} onMessage={setMessage}/></div>)}
-    {(progress.data?.identification_failures?.length||0)>0&&<p className="notice">有 {progress.data?.identification_failures?.length} 个文件识别待处理。<NavLink className="text-link" to="/processing-records">前往整理记录修正名称或 TMDB ID →</NavLink></p>}
+    {(progress.data?.identification_failures?.length||0)>0&&<p className="notice">有 {progress.data?.identification_failures?.length} 个文件识别待处理。<NavLink className="text-link" to="/jobs">前往任务中心修正名称或 TMDB ID →</NavLink></p>}
    </section>
 
    <div className="processing-two-col">

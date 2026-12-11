@@ -2,7 +2,7 @@ import {useEffect,useRef} from 'react';
 import {Brand} from './Brand';
 import {Link,useLocation} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {House,Search,History,ScrollText,LibraryBig,Bookmark,ClipboardCheck,FolderArchive,ListChecks,RadioTower,Sparkles,Users,SlidersHorizontal,Plug,ArchiveRestore,type LucideIcon} from 'lucide-react';
+import {House,Search,ScrollText,LibraryBig,Bookmark,ClipboardCheck,FolderArchive,ListChecks,RadioTower,Sparkles,Users,SlidersHorizontal,Plug,ArchiveRestore,type LucideIcon} from 'lucide-react';
 import {api,type User,type MediaRequest} from './api';
 
 export type NavItem=readonly [string,string,LucideIcon];
@@ -12,7 +12,7 @@ export function navigationGroups(admin:boolean):NavGroup[]{
  if(!admin)return [{label:'工作空间',links:[['overview','总览',House],['discover','资源发现',Search],['subscriptions','我的订阅',Bookmark],['requests','申请记录',ClipboardCheck],['library','媒体库',LibraryBig]]}];
  return [
   {label:'发现与片库',links:[['overview','总览',House],['discover','资源发现',Search],['library','媒体库',LibraryBig]]},
-  {label:'订阅与处理',links:[['subscriptions','订阅管理',Bookmark],['requests','订阅审核',ClipboardCheck],['resources','资源归档',FolderArchive],['jobs','任务中心',ListChecks],['processing-records','整理记录',History]]},
+  {label:'订阅与处理',links:[['subscriptions','订阅管理',Bookmark],['requests','订阅审核',ClipboardCheck],['resources','资源归档',FolderArchive],['jobs','任务中心',ListChecks]]},
   {label:'系统管理',links:[['channels','频道监控',RadioTower],['processing','整理设置',Sparkles],['settings','连接设置',SlidersHorizontal],['users','用户管理',Users],['plugins','插件',Plug],['logs','日志中心',ScrollText]]},
  ];
 }
@@ -82,7 +82,6 @@ export function profileNavGroups(admin:boolean):ProfileNavGroup[]{
    links:[
     ['resources','资源归档',FolderArchive,'indigo'],
     ['jobs','任务中心',ListChecks,'green'],
-    ['processing-records','整理记录',History,'cyan'],
     ['channels','频道监控',RadioTower,'rose'],
    ],
   },

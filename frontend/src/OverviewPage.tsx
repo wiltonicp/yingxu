@@ -5,7 +5,7 @@ import {ManualProcessingTasks} from './ManualProcessing';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ArrowRight,List,CheckCheck,Archive,Bookmark,CloudDownload,ScanSearch,LibraryBig,RefreshCw,Search,Film,SlidersHorizontal,Plug,ScrollText,FileVideo,ChevronDown,ChevronUp} from 'lucide-react';
-import {api,type Media,type Subscription,type MediaRequest} from './api';
+import {api,visibleRequests,type Media,type Subscription,type MediaRequest} from './api';
 import {Loading} from './Loading';
 import {MediaCard} from './MediaCard';
 type Overview={
@@ -19,7 +19,7 @@ type Overview={
  connections:{drive115_session_saved:boolean;tmdb_configured:boolean;tmdb_last_check?:{ok:boolean};processing_configured?:boolean;emby_configured?:boolean;re0_configured?:boolean;ai_configured?:boolean;ai_enabled?:boolean};
 };
 const statuses:Record<string,string>={queued:'等待转存',running:'正在转存',succeeded:'转存已核对',blocked:'待处理',failed:'执行失败',cancelled:'已取消',retry_wait:'等待重试'};
-const transferRuntimeLabels:Record<string,string>={idle:'空闲待命',running:'执行中',disabled:'未启用',error:'运行异常',waiting:'等待中'};
+const transferRuntimeLabels:Record<string,string>={waiting_check:'等待核对',checking:'正在核对',waiting_session:'请重新授权 115',busy:'等待网盘空闲',waiting_precondition:'等待执行条件',retry_wait:'等待自动重试',receiving:'正在转存',blocked:'待处理',succeeded:'已转存',idle:'空闲待命',running:'执行中',disabled:'未启用',error:'运行异常',waiting:'等待中'};
 const schedulerRuntimeLabels:Record<string,string>={idle:'定时待命',running:'整理中',disabled:'未开启定时',stopped:'已停止',blocked_tmdb:'TMDB 未就绪',error:'调度异常'};
 type DashboardMetric=readonly [string,number|string,string,typeof Archive,string];
 function DashboardMetrics({metrics}:{metrics:readonly DashboardMetric[]}){
@@ -38,8 +38,8 @@ export function OverviewPage(){
  const metrics=data?([
   ['资源归档',data.counts.resources,'/resources',Archive,'archive'],
   ['订阅追踪',data.counts.subscriptions,'/subscriptions',Bookmark,'subscription'],
-  ['等待转存',data.counts.queued,'/jobs',CloudDownload,'transfer'],
-  ['整理待确认',data.counts.attention,'/jobs?status=failed',ScanSearch,'attention'],
+  ['等待转存',data.counts.queued,'/jobs?status=active',CloudDownload,'transfer'],
+  ['待我处理',data.counts.attention,'/jobs?status=failed',ScanSearch,'attention'],
  ] as const):[];
  const subsystems=data?[
   {name:'频道采集器',active:data.runtime.collector_running,state:data.runtime.collector_running?`运行中 · ${data.runtime.configured_channels} 个频道`:`未启动 · ${data.runtime.configured_channels} 个频道`,to:'/channels',action:'频道监控'},
@@ -89,7 +89,7 @@ export function OverviewPage(){
 
 export function PersonalOverviewPage(){
  const subs=useQuery({queryKey:['subscriptions'],queryFn:({signal})=>api<Subscription[]>('/subscriptions',{signal})});
- const requests=useQuery({queryKey:['requests'],queryFn:({signal})=>api<MediaRequest[]>('/requests',{signal})});
+ const requests=useQuery({queryKey:['requests'],queryFn:({signal})=>api<MediaRequest[]>('/requests',{signal}),select:visibleRequests});
  const recent=useQuery({queryKey:['my-library-latest'],queryFn:({signal})=>api<{items:(Media&{emby_id:string;external_url?:string;poster_url?:string;score?:number})[]}>('/library/latest',{signal}),retry:false});
  return <div className="overview-dashboard personal-dashboard">
   <section className="overview-command" aria-labelledby="personal-dashboard-title">

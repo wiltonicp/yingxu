@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.6-2563eb?style=flat-square" alt="版本 1.6.6" />
+  <img src="https://img.shields.io/badge/version-1.6.7-2563eb?style=flat-square" alt="版本 1.6.7" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.6-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.6" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.7-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.7" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.6**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.7**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.6 目标 |
+| 项目 | v1.6.7 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.6`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.6`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.7`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.7`。
 
 部署前请确认：
 
@@ -178,6 +178,14 @@ TG 通知的 Bot Token/用户 ID 仅用于可选通知；公开频道采集不�
 **升级后请从反代入口退出并重新登录一次**，建立当前用户会话绑定。兼容 Emby 4.8.11.0 的用户鉴权，不使用 `/Users/Me`，也不用管理密钥代替用户播放。客户端仍使用自己的 Emby 用户令牌访问媒体。
 
 反代不代管 Emby 的媒体目录挂载。仅接管映序生成且签名有效的 STRM，以及下文明确支持的旧版 `/play115/` 链接；不自动读取任意本地 STRM 或转换其他第三方网盘链接。不要让反代端口与映序主服务、Emby 上游或其他服务冲突。
+
+### 302 播放监控
+
+启用反代后，管理员可在「连接设置 → Emby 配置 → 302 播放监控」查看今日中转量、最近 5 秒平均发送速度、115 跳转次数、请求失败及按播放器汇总的用量。点击「只看中转」可查看静态串流参数缺失、普通媒体、播放列表与分片等原因。播放器按客户端声明及会话线索识别，无法判断时显示未知客户端。缺少可信片名时显示媒体编号。
+
+无需公网即可测试。把播放器的服务器地址设为映序所在设备的局域网地址及反代端口，重新登录后播放同一部影片。监控仅记录经过映序反代的请求，无法还原升级前的历史。115 跳转表示映序已返回 302，不能证明播放器最终播放成功。HLS 分片也不能单独证明视频发生了转码。
+
+统计基于反代实际发送的 HTTP 响应体，区分媒体中转和其他响应，不统计 HEAD 探测、协议开销、WebSocket、直连下载或绕过映序的流量。内网与外网访问都会计入，因此不能直接等同于 FRP 账单。最多保留 120 组近期请求和 7 个日期的汇总。记录使用数据目录密钥加密，约每 30 秒写入一次 `emby-traffic.bin`，异常断电可能丢失最近一次保存后的增量。监控不会拦截中转。
 
 ### 兼容旧版 115 STRM
 
@@ -298,6 +306,33 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.7 自动识别 2.0、小映按季订阅与 302 播放监控
+
+### Emby 302 播放监控与仅直连保护
+
+- 新增「302 播放监控」页面（连接设置 → Emby 配置），按实际送出的响应体字节统计今日与近 7 日中转流量及实时速度，区分 115 跳转、服务器中转、上游跳转与失败原因，支持按 SenPlayer、网易爆米花等播放器及「只看中转」筛选。
+- 优化网易爆米花（Filmly）等第三方播放器 302 兼容性：在完整保留 Emby 用户鉴权、播放权限与 STRM 签名校验的前提下，兼容省略 static=true 的直连请求以及 /original、/Items/{id}/Download 路径。
+- 新增「仅允许直连播放」开关（默认关闭）：开启后对受管 STRM 关闭转码回退，并直接拒绝未命中 115 跳转的视频流、HLS/DASH 分片与转码中转；海报、字幕、媒体信息与播放进度不受影响。
+
+### 小映管家支持按季订阅
+
+- 对小映说「帮我订阅庆余年第二季，要 4K 的」，核对片名、季号与画质后即可确认。普通用户提交的限定申请在管理员审核通过后按原要求追踪。
+- 支持多季、指定集数和补缺集。「最新一季」按确认卡片中显示的已开播季号追踪。已有共享订阅条件冲突时会提示核对。
+- 自动筛选资源时核对季集和画质，跳过已达标的库存。RE0 自动解锁仍受原有开关及积分上限约束。
+
+### 自动识别 2.0
+
+- 改进中文数字、纯数字集号、EP 命名、多级目录和同目录剧集识别。支持动漫总集号映射和综艺播出日期、期数核对。
+- 改进带有 TMDB ID 和年份的系列电影识别，兼容 Movie 29、M29、剧场版等序号。多集合并文件逐集核验后交由人工处理。
+- 识别测试可填写目录和同目录文件，查看匹配依据与 AI 使用状态。管理员可保存纠错别名，按需启用 AI 上下文辅助。
+
+### 自动入库与日常操作
+
+- 失效分享可继续寻找替代资源。临时网络故障延迟重试，接收结果不明时只读核对，避免重复接收。并行上传的无关文件不再影响原清单核验。
+- 115 待核对期间可用原账号重新授权，阻止备份恢复意外替换会话。后台调度异常后自动退避恢复。
+- 任务中心优先显示待办，订阅卡片增加进度和更多操作。已入库完成的申请不再显示在审核及个人申请列表中，历史记录保留。
+- 增加资源筛选原因、服务健康检查和异常统计。简化常用设置，优化大批量订阅、资源匹配与任务队列查询。
 
 ## v1.6.6 任务中心时间排序、自动忽略分类与批量整理/删除
 

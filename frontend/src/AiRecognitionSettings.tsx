@@ -11,7 +11,7 @@ const scopeOptions=[
  ['episode','剧集季号与集号'],
 ] as const;
 type Scope=(typeof scopeOptions)[number][0];
-type Config={enabled:boolean;api_url:string;prompt:string;model:string;scopes:Scope[];api_key_configured:boolean};
+type Config={use_context?:boolean;enabled:boolean;api_url:string;prompt:string;model:string;scopes:Scope[];api_key_configured:boolean};
 
 type Busy='save'|'test'|'models'|null;
 type ConnectionResult={ok:true;elapsed_ms:number;models:string[]};
@@ -31,7 +31,7 @@ export function AiRecognitionSettings({close}:{close:()=>void}){
   <div className="dialog-head"><h2 id="ai-recognition-title">AI 识别配置</h2><button type="button" className="icon-button" aria-label="关闭 AI 识别配置" disabled={!!busy} onClick={close}><X/></button></div>
   {query.data?<RecognitionForm config={query.data} busy={busy} setBusy={setBusy} close={close}/>:
    <div className="dialog-body">{query.isPending?<Loading label="正在读取 AI 识别配置…"/>:
-    <><p className="error" role="alert">{query.error?.message==='Not Found'?'当前后端未加载 AI 识别配置接口，请重启本地预览后端后重试。':query.error?.message}</p><button type="button" onClick={()=>query.refetch()} disabled={query.isFetching}>重试</button></>}
+    <><p className="error" role="alert">{query.error&&'status' in query.error&&query.error.status===404?'当前后端未加载 AI 识别配置接口，请重启本地预览后端后重试。':query.error?.message}</p><button type="button" onClick={()=>query.refetch()} disabled={query.isFetching}>重试</button></>}
    </div>}
  </dialog>;
 }
@@ -44,6 +44,7 @@ function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;se
  const [model,setModel]=useState(config.model);
  const [key,setKey]=useState('');
  const [showKey,setShowKey]=useState(false);
+ const [useContext,setContext]=useState(config.use_context??false);
  const [scopes,setScopes]=useState(config.scopes);
  const [models,setModels]=useState<string[]>([]);
  const [latency,setLatency]=useState<number|null>(null);
@@ -74,7 +75,7 @@ function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;se
      showToast(`AI 连接正常 · 耗时 ${result.elapsed_ms} ms`,'success');
     }
    }else{
-    const saved=await api<Config>(endpoint,'PUT',{...connection,enabled,prompt,scopes});
+    const saved=await api<Config>(endpoint,'PUT',{...connection,enabled,prompt,scopes,use_context:useContext});
     cache.setQueryData([endpoint],saved);
     void cache.invalidateQueries({queryKey:['overview']});
     showToast('AI 识别配置已保存','success');
@@ -104,6 +105,8 @@ function RecognitionForm({config,busy,setBusy,close}:{config:Config;busy:Busy;se
    <legend>使用范围</legend>
    <div className="ai-recognition-grid ai-recognition-scopes">{scopeOptions.map(([id,label])=><div key={id} className="switch-row"><span><b>{label}</b></span><IosSwitch ariaLabel={'启用 '+label} checked={scopes.includes(id)} disabled={!!busy} onChange={next=>setScopes(next?[...scopes,id]:scopes.filter(scope=>scope!==id))}/></div>)}</div>
    <small className="muted">只在选定范围内补充识别线索；不选则不调用 AI。</small>
+   <div className="switch-row"><span><b>补充同目录线索</b><small>允许发送影视目录名、同目录共同片名与季集摘要，不发送完整路径。关闭时仅发送文件名及原有的纯季集目录提示。</small></span><IosSwitch ariaLabel="补充同目录线索" checked={useContext} onChange={setContext}/></div>
+   <small className="muted">仅缓存通过 TMDB 核验的建议，保留 30 分钟，最多 256 条。缓存命中后仍重新核验。</small>
   </fieldset>
   {feedback&&<p className={feedback.ok?'':'error'} role={feedback.ok?'status':'alert'}>{feedback.text}</p>}
   </div><div className="dialog-foot">

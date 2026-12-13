@@ -353,3 +353,11 @@ button.action-restore,.processing-record-dialog button.action-restore{background
 .re0-points-range { display:inline-flex; align-items:center; gap:.4rem; max-width:100%; }
 .re0-search-filters .re0-points-range input { width:5.4rem; min-height:34px; padding:.25rem .55rem; }
 }
+
+.subscription-events{list-style:none;margin:1rem 0;padding:0 0 0 .65rem}
+.subscription-events li{position:relative;display:flex;gap:.4rem 1rem;flex-wrap:wrap;border-left:1px solid currentColor;padding:0 0 1.15rem 1rem;overflow-wrap:anywhere}
+.subscription-events li:last-child{border-color:transparent}
+.subscription-events li::before{content:"";position:absolute;left:-.28rem;top:.4rem;width:.5rem;height:.5rem;border-radius:50%;background:var(--accent,#3478ed)}
+.subscription-events time{font-size:.84rem;opacity:.7;font-variant-numeric:tabular-nums}
+.subscription-events span{flex:1 1 12rem}
+.subscription-card-actions{flex-wrap:wrap}

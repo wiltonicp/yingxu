@@ -1,4 +1,5 @@
 import './EmbyPage.css';
+import {Link} from 'react-router-dom';
 import {Loading} from './Loading';
 import {IosSwitch,useToast} from './themes/LiquidGlassPrimitives';
 import {useEffect,useState} from 'react';
@@ -7,7 +8,7 @@ import {LibraryBig,Network,Plug,Save,Server} from 'lucide-react';
 import {api,type RunOptions} from './api';
 
 type Config={
- proxy_enabled?:boolean;proxy_port?:number;proxy_status?:{state:string;port:number|null;error:string|null};
+ proxy_enabled?:boolean;proxy_port?:number;direct_only?:boolean;proxy_status?:{state:string;port:number|null;error:string|null};
  cache_refresh?:{ok:boolean;at:number;error?:string};user_template_id?:string;cache_interval_minutes?:number;
  enabled:boolean;server:string;public_url?:string;refresh_after_output:boolean;api_key_configured:boolean;
  last_check?:{ok:boolean;http_status:number;checked_at?:number};last_refresh?:{ok:boolean};
@@ -33,14 +34,14 @@ export function EmbyPage({busy,run}:{busy:boolean;run:(work:()=>Promise<unknown>
    await api('/settings/emby','PUT',{
     user_template_id:value!.user_template_id??'',cache_interval_minutes:value!.cache_interval_minutes??60,
     enabled:value!.enabled,server:value!.server,public_url:value!.public_url??"",refresh_after_output:value!.refresh_after_output,api_key:key||null,
-    proxy_enabled:value!.proxy_enabled??false,proxy_port:value!.proxy_port??18099,
+    proxy_enabled:value!.proxy_enabled??false,proxy_port:value!.proxy_port??18099,direct_only:value!.direct_only??false,
    });
    setKey('');setMessage('配置已保存，反代开关和端口已应用；没有修改Emby部署。');
    showToast('Emby 配置已保存','success');
   },{domains:['emby']});
  }
  return <div className="emby-settings">
-  <h1>Emby 配置</h1>
+  <div className="page-title"><h1>Emby 配置</h1><Link className="button-link button-soft" to="/settings/emby/traffic">302 播放监控 →</Link></div>
   <p className="subtitle">连接媒体服务，管理账号同步与播放反代。</p>
   <div className="emby-settings-grid">
    <section className="panel emby-setting-card" aria-labelledby="emby-connection-heading">
@@ -60,10 +61,12 @@ export function EmbyPage({busy,run}:{busy:boolean;run:(work:()=>Promise<unknown>
    <section className="panel emby-setting-card emby-proxy-card" aria-labelledby="emby-proxy-heading">
    <div className="emby-card-heading emby-card-heading--status"><span className="emby-setting-icon"><Network size={19}/></span><div><h2 id="emby-proxy-heading">Emby 302 反代</h2><p>让兼容的播放器直连媒体，保留 Emby 用户权限校验。</p></div><span className="emby-state-badge emby-proxy-status" data-state={proxy?.state||'unknown'} role="status" aria-label={'反代状态：'+proxyLabel+(proxy?.port?'，端口'+proxy.port:'')} title="当前已保存的服务状态">{proxyLabel}{proxy?.port?' · '+proxy.port:''}</span></div>
    <div className="switch-row emby-setting-switch"><span><b>启用 302 反代</b><small>{value.enabled?'保存后应用开关和监听端口。':'请先启用上方的 Emby 集成。'}</small></span><IosSwitch disabled={!value.enabled} checked={value.proxy_enabled??false} onChange={next=>setValue({...value,proxy_enabled:next})} ariaLabel="启用 302 反代"/></div>
+   <div className="switch-row emby-setting-switch"><span><b>仅允许直连播放</b><small>开启后，无法获取 115 直链或请求转码的视频将拒绝播放，禁止通过服务器中转；海报、字幕、媒体信息与播放进度不受影响。</small></span><IosSwitch disabled={!value.enabled||!value.proxy_enabled} checked={value.direct_only??false} onChange={next=>setValue({...value,direct_only:next})} ariaLabel="仅允许直连播放"/></div>
    <div className="emby-proxy-options">
     <label className="emby-field emby-port-field">反代监听端口<input type="number" min={1024} max={65535} disabled={!value.proxy_enabled} value={value.proxy_port??18099} onChange={e=>setValue({...value,proxy_port:Number(e.target.value)})}/><small>默认 18099，可自行修改。</small></label>
     <div className="emby-proxy-guidance"><p>Emby 客户端连接<strong>映序服务器的 {value.proxy_port??18099} 端口</strong>，仍使用原 Emby 账号登录。</p><p>映序签名 STRM 校验后 302 直连；普通媒体与转码仍由 Emby 处理。</p><details><summary>网络与使用说明</summary><p>端口须避开映序 3008、原 Emby 上游及其他服务。Docker host 模式无需端口映射，主机防火墙仍需允许客户端访问。反代不提供转码，也不替代 STRM 目录挂载。</p></details></div>
    </div>
+   <Link className="text-link" to="/settings/emby/traffic">查看 302 跳转、中转流量与未命中原因 →</Link>
    {proxy?.error&&<p className="error" role="alert">{proxy.error}</p>}
    </section>
   </div>

@@ -113,6 +113,7 @@ export type Result={
  action?:string;
  subscribe?:string;
  subscribe_quality?:string|null;
+ subscribe_scope?:string;
  missing?:string[];
  sources?:Record<string,string>;
  playback?:{path:string;url?:string};
@@ -122,7 +123,7 @@ export type Result={
  batch?:BatchSharePayload;
  needsRecheck?:boolean;
 };
-export type Ack={state:string;action?:string;message?:string;job_id?:number;id?:number;status?:string;quality?:string};
+export type Ack={scope_label?:string;state:string;action?:string;message?:string;job_id?:number;id?:number;status?:string;quality?:string};
 export type RecordPanel='subscriptions'|'latest';
 export type Reply={kind:'waiting';message:string}|{kind:'result';result:Result}|{kind:'error';message:string}|{kind:'receipt';ack:Ack;display?:string}|{kind:'records';panel:RecordPanel;items:PosterRecord[]};
 export type Turn={id:number;user?:string;reply:Reply;selected?:number;restored?:true};

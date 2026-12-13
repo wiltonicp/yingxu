@@ -1,3 +1,4 @@
+import './simpleActions.css';
 import './connectionSettings.css';
 import {ThemeChooser} from './Theme';
 import {AmbientStage, IosSwitch, useConfirm, useToast} from './themes/LiquidGlassPrimitives';
@@ -22,7 +23,7 @@ import {Sidebar, isMeSubpage, meSubpageTitle, navigationGroups} from './Sidebar'
 import {DirectoryPicker, type Directory} from './DirectoryPicker';
 import {WashingComparison, type Comparison} from './WashingComparison';
 import {Loading} from './Loading';
-import {api, DOMAIN_QUERY_KEYS, setCsrf, type MediaRequest, type QueryDomain, type RunOptions, type User} from './api';
+import {api, DOMAIN_QUERY_KEYS, setCsrf, type QueryDomain, type RunOptions, type User} from './api';
 
 const AiFindPage = lazy(() => import('./AiFindPage'));
 const OverviewPage = lazy(() => import('./OverviewPage').then(m => ({default: m.OverviewPage})));
@@ -43,6 +44,7 @@ function ProcessingRecordsRedirect(){
 }
 const LogCenterPage = lazy(() => import('./ProcessingRecords').then(m => ({default: m.LogCenterPage})));
 const Re0Page = lazy(() => import('./Re0Pages').then(m => ({default: m.Re0Page})));
+const EmbyTraffic = lazy(()=>import('./EmbyTraffic'));
 const EmbyPage = lazy(() => import('./EmbyPage').then(m => ({default: m.EmbyPage})));
 const PluginsPage = lazy(() => import('./PluginsPage').then(m => ({default: m.PluginsPage})));
 const UserManagement = lazy(() => import('./UserManagement').then(m => ({default: m.UserManagement})));
@@ -101,8 +103,8 @@ export default function App(){
  useEffect(()=>{if(session.data?.csrf)setCsrf(session.data.csrf);},[session.data]);
  const isAdminSession=!!session.data&&session.data.user.role==='admin';
  const unreadNotifications=useUnreadNotificationCount(!!session.data);
- const pendingRequestsQuery=useQuery({queryKey:['requests'],queryFn:({signal})=>api<MediaRequest[]>('/requests',{signal}),enabled:isAdminSession,refetchInterval:isAdminSession?30000:false});
- const pendingReviews=pendingRequestsQuery.isError?0:pendingRequestsQuery.data?.filter(x=>x.status==='pending').length||0;
+ const pendingRequestsQuery=useQuery({queryKey:['pending-count'],queryFn:({signal})=>api<{count:number}>('/requests/pending-count',{signal}),enabled:isAdminSession,refetchInterval:30000});
+ const pendingReviews=pendingRequestsQuery.data?.count??0;
  const readinessQuery=useReadinessQuery(isAdminSession);
  const readinessSummary=readinessQuery.data?computeReadiness(readinessQuery.data):null;
  const readinessBadge:ReadinessMenuBadge|undefined=isAdminSession?(
@@ -167,7 +169,7 @@ export default function App(){
   <Route path="/search" element={<Navigate to="/discover" replace/>}/>
   <Route path="/subscriptions" element={<Subscriptions admin={admin} busy={busy} run={run} open={setDialog}/>}/>
   <Route path="/requests" element={<Requests admin={admin} busy={busy} run={run} open={setDialog}/>}/>
-  {admin&&<><Route path="/drive115" element={<Navigate to="/settings/drive115" replace/>}/><Route path="/telegram" element={<Navigate to="/settings/telegram" replace/>}/><Route path="/settings/:section?" element={<ConnectionSettings busy={busy} run={run}/>}/><Route path="/plugins/:plugin?" element={<PluginsPage/>}/><Route path="/channels" element={<ChannelsPage busy={busy} run={run}/>}/><Route path="/resources" element={<ResourcesPage/>}/><Route path="/jobs" element={<JobsPage busy={busy} run={run}/>}/><Route path="/processing-records" element={<ProcessingRecordsRedirect/>}/><Route path="/logs" element={<LogCenterPage/>}/><Route path="/users" element={<UserManagement busy={busy}/>}/><Route path="/integrations" element={<Navigate to="/settings/tmdb" replace/>}/><Route path="/emby" element={<Navigate to="/settings/emby" replace/>}/><Route path="/output" element={<Navigate to="/processing/output" replace/>}/><Route path="/processing/:section?" element={<ProcessingWorkspace busy={busy} run={run}/>}/></>}
+  {admin&&<><Route path="/drive115" element={<Navigate to="/settings/drive115" replace/>}/><Route path="/telegram" element={<Navigate to="/settings/telegram" replace/>}/><Route path="/settings/emby/traffic" element={<EmbyTraffic/>}/><Route path="/settings/:section?" element={<ConnectionSettings busy={busy} run={run}/>}/><Route path="/plugins/:plugin?" element={<PluginsPage/>}/><Route path="/channels" element={<ChannelsPage busy={busy} run={run}/>}/><Route path="/resources" element={<ResourcesPage/>}/><Route path="/jobs" element={<JobsPage busy={busy} run={run}/>}/><Route path="/processing-records" element={<ProcessingRecordsRedirect/>}/><Route path="/logs" element={<LogCenterPage/>}/><Route path="/users" element={<UserManagement busy={busy}/>}/><Route path="/integrations" element={<Navigate to="/settings/tmdb" replace/>}/><Route path="/emby" element={<Navigate to="/settings/emby" replace/>}/><Route path="/output" element={<Navigate to="/processing/output" replace/>}/><Route path="/processing/:section?" element={<ProcessingWorkspace busy={busy} run={run}/>}/></>}
   <Route path="*" element={<Navigate to={admin?"/overview":"/discover"} replace/>}/>
  </Routes></Suspense></main>
  <nav className="mobile-nav" aria-label="底部主导航">
@@ -190,14 +192,18 @@ const connectionSections=[
 function ConnectionSettings(props:Actions){
  const {section}=useParams();
  const navigate=useNavigate();
+ const [expanded,setExpanded]=useState(false);
+ const secondary=(key:string)=>['telegram','updates','backup'].includes(key);
  if(section==="access")return <Navigate to="/plugins/access" replace/>;
  if(!connectionSections.some(([key])=>key===section))return <Navigate to="/settings/drive115" replace/>;
  return <>
   <nav className="workspace-tabs connection-tabs" aria-label="连接设置分类">
-   {connectionSections.map(([key,label])=><NavLink key={key} to={'/settings/'+key}>{label}</NavLink>)}
+   {connectionSections.filter(([key])=>!secondary(key)).map(([key,label])=><NavLink key={key} to={'/settings/'+key}>{label}</NavLink>)}
+   <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>更多设置 {expanded?'−':'+'}</button>
+   {connectionSections.filter(([key])=>secondary(key)&&(expanded||key===section)).map(([key,label])=><NavLink key={key} to={'/settings/'+key}>{label}</NavLink>)}
   </nav>
   <label className="connection-section-select"><span>连接设置</span><select aria-label="连接设置分类" value={section} onChange={event=>navigate('/settings/'+event.target.value)}>
-   {connectionSections.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+   {[false,true].map(advanced=><optgroup key={String(advanced)} label={advanced?'通知与维护':'基础连接'}>{connectionSections.filter(([key])=>secondary(key)===advanced).map(([key,label])=><option key={key} value={key}>{label}</option>)}</optgroup>)}
   </select></label>
   <Suspense fallback={<RouteFallback/>}>
    {section==='drive115'?<Drive115Page/>:section==='tmdb'?<TMDB {...props}/>:section==='telegram'?<TelegramNotificationsPage/>:section==='re0'?<Re0Page/>:section==='updates'?<SystemUpdates/>:section==='backup'?<SystemBackup/>:<EmbyPage {...props}/>}
@@ -215,10 +221,14 @@ const processingTabs=[
 function ProcessingWorkspace(props:Actions){
  const {section}=useParams();
  const tab=!section||section==='control'?'control':section;
+ const [expanded,setExpanded]=useState(false);
+ const more=(id:string)=>id==='naming'||id==='washing';
  if(!['control','naming','washing','output'].includes(tab))return <Navigate to="/processing" replace/>;
  return <>
   <nav className="workspace-tabs processing-tabs" aria-label="整理设置分类">
-   {processingTabs.map(([id,to,label])=><NavLink key={id} to={to} end={id==='control'}>{label}</NavLink>)}
+   {processingTabs.filter(([id])=>!more(id)).map(([id,to,label])=><NavLink key={id} to={to} end={id==='control'}>{label}</NavLink>)}
+   <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>高级设置 {expanded?'−':'+'}</button>
+   {processingTabs.filter(([id])=>more(id)&&(expanded||tab===id)).map(([id,to,label])=><NavLink key={id} to={to}>{label}</NavLink>)}
   </nav>
   <Suspense fallback={<RouteFallback/>}>
    {tab==='output'?<OutputPage {...props}/>:<PolicyEditor {...props} section={tab as 'control'|'naming'|'washing'}/>}
@@ -391,10 +401,14 @@ function PolicyEditor({busy,run,section}:{busy:boolean;run:Actions['run'];sectio
     <section className="panel">
      <h2>定时调度</h2>
      <div className="switch-row"><span><b>定时整理开关</b><small>开启后按扫描间隔处理待整理区；关闭不影响手动触发。修改后需点击底部保存。</small></span><IosSwitch ariaLabel="定时整理开关" checked={s.enabled} onChange={next=>update(p=>p.scheduling.enabled=next)}/></div>
+     <details className="advanced-options"><summary>高级调度 <small>每 {s.interval_minutes} 分钟扫描 · 操作间隔 {s.operation_delay_seconds} 秒</small></summary>
      <div className="field-grid">
       <label>扫描频率（分钟）<input type="number" min={1} max={1440} value={s.interval_minutes} onChange={e=>update(p=>p.scheduling.interval_minutes=Number(e.target.value))}/><small>默认 5 分钟，上次未完成时不重叠启动。</small></label>
       <label>操作延时（秒）<input type="number" min={0} max={60} step={0.1} value={s.operation_delay_seconds} onChange={e=>update(p=>p.scheduling.operation_delay_seconds=Number(e.target.value))}/><small>移动、重命名后的等待时间，默认 1.5 秒。</small></label>
      </div>
+     </details>
+     <p className="simple-note">频道自动入库需要开启自动转存和定时整理，转存目标应为下方的待整理目录。</p>
+     <NavLink className="text-link" to="/channels">查看频道监控 →</NavLink>
     </section>
 
     <section className="panel">
@@ -418,9 +432,10 @@ function PolicyEditor({busy,run,section}:{busy:boolean;run:Actions['run'];sectio
    <section className="panel">
     <div className="page-title"><h2>命名模板</h2><button type="button" className="button-soft" onClick={async()=>{const defaults=await api<{movie_template:string;tv_template:string}>('/processing/naming-defaults');update(p=>{p.scheduling.movie_template=defaults.movie_template;p.scheduling.tv_template=defaults.tv_template;});showToast('已填充新版默认命名模板，请点击底部保存','info');}}>使用新版默认命名</button></div>
     <p className="muted">目录：片名 (年份) [tmdb-ID]；只使用原文件明确声明的规格，缺少时省略。</p>
+    <details className="advanced-options"><summary>自定义命名模板</summary>
     <label>电影命名模板<input value={s.movie_template} onChange={e=>update(p=>p.scheduling.movie_template=e.target.value)}/></label>
     <label>剧集命名模板<input value={s.tv_template} onChange={e=>update(p=>p.scheduling.tv_template=e.target.value)}/></label>
-    <small className="muted">模板与分类规则统一保存；剧集季集可使用 {'{season:02d}'} / {'{episode:02d}'} 两位格式。</small>
+    <small className="muted">模板与分类规则统一保存；剧集季集可使用 {'{season:02d}'} / {'{episode:02d}'} 两位格式。</small></details>
    </section>
 
    <section className="panel">
@@ -437,9 +452,11 @@ function PolicyEditor({busy,run,section}:{busy:boolean;run:Actions['run'];sectio
     <div className="page-title"><h2>覆盖与洗版策略</h2><button type="button" className="button-soft" disabled={busy||saving||w.mode==='skip'} onClick={()=>update(p=>{p.washing.order=p.washing.order.map(metric=>({...metric,enabled:DEFAULT_WASHING_KEYS.has(metric.key)}));})}>采用默认六项</button></div>
     <p className="muted">默认启用资源类型、分辨率、动态范围、修订版本、视频编码、文件大小。按钮仅更新开关，保留当前排序。</p>
     <fieldset className="radio-cards"><legend>同一影片或同一集已存在时</legend>{([['upgrade','允许洗版','按已启用的顺序逐项比较，保留更优版本。'],['skip','不进行覆盖','相同媒体或季集已有版本时，跳过新版本。']] as const).map(([mode,title,help])=><label key={mode} className={w.mode===mode?'selected':''}><input type="radio" name="washing" checked={w.mode===mode} onChange={()=>update(p=>p.washing.mode=mode)}/><span><b>{title}</b><small>{help}</small></span></label>)}</fieldset>
+    <details className="advanced-options"><summary>高级画质比较 <small>调整排序和发布组偏好</small></summary>
     <div className="notice">按下列顺序逐项比较；关闭只跳过该项，不反向排序。已知项全部相同则保留现有版本。未标注项会列明并跳过，继续比较后续条件；身份未核对或数据异常仍等待确认。</div>
     <div className={'metric-list '+(w.mode==='skip'?'inactive':'')}>{w.order.map((m,index)=><div className="metric" key={m.key} onDragOver={e=>{if(w.mode==='upgrade')e.preventDefault();}} onDrop={e=>{e.preventDefault();const source=e.dataTransfer.getData('text/x-yingxu-metric');const from=w.order.findIndex(x=>x.key===source);if(from>=0)move(from,index);}}><span draggable={w.mode==='upgrade'} onDragStart={e=>{e.dataTransfer.setData('text/x-yingxu-metric',m.key);e.dataTransfer.effectAllowed='move';}} className="drag-handle" title="拖动排序" aria-hidden="true">⠿</span><span className="metric-number">{index+1}</span><div><b>{metrics[m.key][0]}</b><small>{metrics[m.key][1]}</small></div><IosSwitch ariaLabel={'启用'+metrics[m.key][0]+'比较'} checked={m.enabled} disabled={w.mode==='skip'} onChange={next=>update(p=>p.washing.order[index].enabled=next)}/><div className="order-actions"><button type="button" disabled={w.mode==='skip'||index===0} onClick={()=>move(index,index-1)} aria-label={'上移'+metrics[m.key][0]}>↑</button><button type="button" disabled={w.mode==='skip'||index===w.order.length-1} onClick={()=>move(index,index+1)} aria-label={'下移'+metrics[m.key][0]}>↓</button></div></div>)}</div>
     <label>发布组优先顺序（可选，每行一个）<textarea value={groups} disabled={w.mode==='skip'} onChange={e=>{editRevision.current++;setGroups(e.target.value);setDirty(true);setSaveError('');setMessage('');}}/><small>未设置时不据发布组判优，不预设发布组排名。</small></label>
+    </details>
     <div className="notice"><b>版本替换与清理</b><p>仅处理本程序管理、身份及规格可核对的旧版；未知规格或未管理旧版仍暂停。选择“不覆盖”则保留旧版，新文件留在待整理区。</p><b>旧文件删除规则</b><p>新版验证成功 → 替换与 STRM 发布成功 → 删除被替换的旧文件。发布前失败保留旧版；清理失败单独告警，不重复未知结果的删除。使用 115 标准删除，不清空回收站。</p></div>
    </section>
   </>}

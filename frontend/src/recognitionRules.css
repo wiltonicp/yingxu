@@ -1,0 +1,14 @@
+.recognition-rules,.identity-evidence{padding:14px 16px;margin:12px 0;border:1px solid var(--divider, #8994ad40);border-radius:16px;background:rgba(110,142,180,.055);font-size:14px;overflow-wrap:anywhere}
+.recognition-rules summary{font-weight:600;cursor:pointer}
+.recognition-rules p,.identity-evidence p{margin:8px 0;line-height:1.6;font-size:13px}
+.rule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.rule-fields label{display:grid;gap:5px;min-width:0;font-size:13px}
+.rule-fields :is(input,select,textarea){width:100%;min-width:0;box-sizing:border-box}
+.alias-row{display:flex;gap:8px;align-items:center;border-top:1px solid var(--divider,#8994ad40);padding-top:12px;margin-top:12px}
+.alias-row span{flex:1;min-width:0}
+.alias-row small{display:block;opacity:.75;margin-top:4px}
+.identity-evidence>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.identity-evidence span{font-size:12px;background:rgba(60,130,210,.1);border-radius:9px;padding:5px 9px}
+.recognition-rules .context-toggle{display:flex;align-items:center;gap:8px}
+.recognition-rules .context-toggle input{width:17px;height:17px}
+@media(max-width:600px){.rule-fields{grid-template-columns:minmax(0,1fr)}.recognition-rules,.identity-evidence{padding:12px}.alias-row{flex-wrap:wrap}.alias-row span{flex-basis:100%}}

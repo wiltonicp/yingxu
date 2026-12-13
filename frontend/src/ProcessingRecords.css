@@ -18,6 +18,9 @@
 .processing-records-page .expanded-filter-options .filter-chip.selected{color:light-dark(#2569b7,#99bfea);background:light-dark(#e7f0ff,#152033);border-color:light-dark(#d1e1f7,#254b7e);font-weight:500}
 .processing-records-page .organize-record-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 .processing-records-page .organize-record-card{display:flex;flex-direction:column;gap:0;min-width:0;padding:14px;border:1px solid light-dark(#e0e7f0,#354e6e);border-radius:14px;background:light-dark(#ffffffd9,#191e24d9);box-shadow:0 2px 10px #314e6804}
+.processing-records-page .organize-record-card.is-selectable{cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.processing-records-page .organize-record-card.is-selected{border-color:var(--ios-blue,#007aff);box-shadow:0 0 0 2px light-dark(rgba(0,122,255,.16),rgba(10,132,255,.28))}
+.processing-records-page .record-inline-check{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:var(--ios-blue,#007aff);cursor:pointer}
 .processing-records-page .record-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:nowrap;min-width:0}
 .processing-records-page .record-card-identity{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .processing-records-page .record-type-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:light-dark(#edf3fc,#142032);color:light-dark(#6188b4,#acc0d8)}

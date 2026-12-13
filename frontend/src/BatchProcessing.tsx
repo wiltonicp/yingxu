@@ -16,7 +16,7 @@ export function BatchProcessingDialog({fileIds,close}:{fileIds:string[];close:()
   if(!targetIds.length){setPreview(null);setError('当前批次已无待处理文件。');return null;}
   setBusy(true);setError('');
   try{
-   const res=await api<Preview>('/processing/batch/preview','POST',{file_ids:targetIds,media_type:nextKind,tmdb_id:nextTid,season:nextSeason?Number(nextSeason):null});
+   const res=await api<Preview>('/processing/batch/preview','POST',{file_ids:targetIds,media_type:nextKind,tmdb_id:nextTid,season:nextSeason?Number(nextSeason):null,allow_succeeded:true});
    setPreview(res);
    return res;
   }catch(e){setError((e as Error).message);setPreview(null);return null;}
@@ -46,7 +46,7 @@ export function BatchProcessingDialog({fileIds,close}:{fileIds:string[];close:()
   if(!ok)return;
   setBusy(true);setError('');
   try{
-   const fresh=await api<Preview>('/processing/batch/preview','POST',{file_ids:passedIds,media_type:kind,tmdb_id:tid.trim(),season:season?Number(season):null});
+   const fresh=await api<Preview>('/processing/batch/preview','POST',{file_ids:passedIds,media_type:kind,tmdb_id:tid.trim(),season:season?Number(season):null,allow_succeeded:true});
    if(!fresh.ready||!fresh.ticket){setPreview(fresh);setError('部分文件状态发生变化，请核对最新预览。');return;}
    await submitProcessing({kind:'batch',ticket:fresh.ticket});
    showToast(`已提交 ${passedIds.length} 个文件后台整理（${failedCount} 个未识别文件保留失败）`,'success');

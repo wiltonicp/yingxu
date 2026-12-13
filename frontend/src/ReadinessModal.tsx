@@ -24,6 +24,10 @@ export type SchedulerSubtask = {
   status: 'ready' | 'idle' | 'warning' | 'stopped';
   detail: string;
   next_run?: number | null;
+  last_success?: number | null;
+  retry_at?: number | null;
+  heartbeat?: number | null;
+  recoverable?: boolean;
 };
 
 export type SchedulerReadiness = {
@@ -41,6 +45,13 @@ export type ReadinessOverviewPayload = {
     transfer_status: string;
     organizer_running: boolean;
     scheduler_status: string;
+    database?: string;
+    storage?:{free_bytes?:number;db_bytes?:number;last_channel:number;failed_jobs:number;failed_records:number};
+    probes?:Partial<Record<'drive'|'emby'|'re0',{ok:boolean;points?:number;expires?:number}>>;
+    output_access?: string;
+    output_warning?: boolean;
+    uncertain_write?: boolean;
+    recovery_job?: number | null;
     subscription_lifecycle_running?: boolean;
     subscription_lifecycle_error?: string;
     runtime_cleanup_running?: boolean;
@@ -127,15 +138,27 @@ export function computeReadiness(data: ReadinessOverviewPayload): ReadinessSumma
   const r = data.runtime;
   const tmdbFailed = c.tmdb_configured && c.tmdb_last_check?.ok === false;
   const schedulerState = computeSchedulerStatus(data);
+  const probes=r.probes;
+  const re0=probes?.re0;
+  const expiry=re0?.expires?re0.expires*1000-Date.now():null;
+  const points=re0?.points;
+  const sourceHints=[
+    r.configured_channels+' 个监控频道',
+    r.storage?.last_channel?'最近采集成功 '+new Date(r.storage.last_channel*1000).toLocaleString('zh-CN'):null,
+    re0?(re0.ok?'RE0 已连接':'RE0 检查未通过，请核对授权和网络'):c.re0_configured?'RE0 已配置':null,
+    expiry===null?null:expiry<=0?'令牌已到期':expiry<86400000?'令牌剩余 '+Math.ceil(expiry/3600000)+' 小时':'令牌剩余 '+Math.floor(expiry/86400000)+' 天',
+    points==null?null:points===0?'积分为 0，付费资源不可解锁':points+' 积分',
+  ].filter(Boolean).join(' · ');
 
   const items: ReadinessItem[] = [
     {
       key: 'drive115',
       tier: 'required',
       title: '115 网盘授权',
-      status: c.drive115_session_saved ? 'ready' : 'pending',
-      hint: c.drive115_session_saved ? '会话已保存' : '扫码授权 115 以支持转存与整理',
+      status: r.uncertain_write || probes?.drive?.ok===false ? 'warning' : c.drive115_session_saved ? 'ready' : 'pending',
+      hint: r.uncertain_write ? '写入结果待核对，登录失效时请使用原账号扫码' : probes?.drive?(probes.drive.ok?'目录读取成功':'目录读取失败，请核对网络或重新扫码'): c.drive115_session_saved ? '会话已保存' : '扫码授权 115 以支持转存与整理',
       to: '/settings/drive115',
+      extraLink: r.recovery_job ? {to:'/jobs?job='+r.recovery_job,label:'核对任务'} : undefined,
       action: c.drive115_session_saved ? '查看' : '前往授权',
     },
     {
@@ -155,8 +178,8 @@ export function computeReadiness(data: ReadinessOverviewPayload): ReadinessSumma
       key: 'processing',
       tier: 'required',
       title: '整理目录与 STRM 输出',
-      status: c.processing_configured ? 'ready' : 'pending',
-      hint: c.processing_configured ? '已配置待整理与已整理目录' : '配置 115 目录与 STRM 输出路径',
+      status: r.output_warning ? 'warning' : c.processing_configured ? 'ready' : 'pending',
+      hint: [c.processing_configured ? '已配置整理目录' : '配置 115 目录与 STRM 输出路径', r.output_access].filter(Boolean).join(' · '),
       to: '/processing',
       action: c.processing_configured ? '查看' : '前往设置',
     },
@@ -165,7 +188,7 @@ export function computeReadiness(data: ReadinessOverviewPayload): ReadinessSumma
       tier: 'required',
       title: '任务调度器',
       status: schedulerState.status,
-      hint: schedulerState.hint,
+      hint: [schedulerState.hint,r.database].filter(Boolean).join(' · '),
       to: '/processing',
       action: '整理调度',
       extraLink: {to: '/jobs', label: '任务中心'},
@@ -175,8 +198,8 @@ export function computeReadiness(data: ReadinessOverviewPayload): ReadinessSumma
       key: 'emby',
       tier: 'recommended',
       title: 'Emby 媒体库',
-      status: c.emby_configured ? 'ready' : 'pending',
-      hint: c.emby_configured ? '已连接 Emby 媒体库' : '连接后可展示馆藏、避免重复转存',
+      status: probes?.emby?.ok===false?'warning':c.emby_configured ? 'ready' : 'pending',
+      hint: probes?.emby?(probes.emby.ok?'Emby 连接正常':'连接失败，请核对服务器地址和 API 密钥'):c.emby_configured ? 'Emby 已配置' : '连接后可展示馆藏、避免重复转存',
       to: '/settings/emby',
       action: c.emby_configured ? '查看' : '连接 Emby',
     },
@@ -184,11 +207,8 @@ export function computeReadiness(data: ReadinessOverviewPayload): ReadinessSumma
       key: 'sources',
       tier: 'recommended',
       title: '资源来源（频道 / RE0）',
-      status: r.configured_channels > 0 || c.re0_configured ? 'ready' : 'pending',
-      hint:
-        r.configured_channels > 0 || c.re0_configured
-          ? `${r.configured_channels} 个监控频道${c.re0_configured ? ' · RE0 已就绪' : ''}`
-          : '配置公开频道监控或授权 RE0 资源',
+      status: re0&&(!re0.ok||points===0||(expiry!==null&&expiry<86400000))?'warning':r.configured_channels>0||c.re0_configured?'ready':'pending',
+      hint: r.configured_channels||c.re0_configured?sourceHints:'配置公开频道监控或授权 RE0 资源',
       to: '/channels',
       action: '频道监控',
       extraLink: {to: '/settings/re0', label: 'RE0 设置'},
@@ -285,6 +305,17 @@ export function ReadinessModal({onClose}: {onClose: () => void}) {
   const effectiveData = freshPayload ?? query.data ?? null;
   const summary = effectiveData ? computeReadiness(effectiveData) : null;
 
+  const [recovering,setRecovering]=useState('');
+  async function recover(key:string){
+    setRecovering(key);
+    try{
+      await api('/overview/workers/'+key+'/recover','POST');
+      setFreshPayload(null);
+      await query.refetch();
+      showToast('已恢复调度，原配置保持不变','success');
+    }catch(e){setRecheckError((e as Error).message);}
+    finally{setRecovering('');}
+  }
   async function handleRecheck() {
     if (checking || query.isPending) return;
     setChecking(true);
@@ -292,7 +323,10 @@ export function ReadinessModal({onClose}: {onClose: () => void}) {
     setScanIndex(0);
     setProgressPct(6);
 
-    const requestPromise = api<ReadinessOverviewPayload>('/overview/readiness-check', 'POST');
+    const requestPromise = Promise.all([
+      api<ReadinessOverviewPayload>('/overview/readiness-check','POST'),
+      api<ReadinessOverviewPayload['runtime']['probes']>('/overview/connections-check','POST')
+    ]).then(([data,probes])=>({...data,runtime:{...data.runtime,probes}}));
     const total = summary?.items.length ?? 7;
 
     try {
@@ -406,7 +440,7 @@ export function ReadinessModal({onClose}: {onClose: () => void}) {
             <ShieldCheck size={20} strokeWidth={2} />
           </span>
           <div className="readiness-dialog-heading-copy">
-            <h2 id="readiness-dialog-title">系统就绪检查</h2>
+            <h2 id="readiness-dialog-title">系统健康与就绪检查</h2>
             {summary && (
               <small>
                 必选 {summary.requiredReady}/{summary.required.length} · 推荐 {summary.recommendedReady}/
@@ -481,6 +515,10 @@ export function ReadinessModal({onClose}: {onClose: () => void}) {
         ) : (
           summary && (
             <div className="readiness-modal-groups">
+              {effectiveData?.runtime.storage?<section className="readiness-modal-group" aria-label="存储与异常">
+                <strong>数据盘剩余 {effectiveData.runtime.storage.free_bytes==null?'未知':(effectiveData.runtime.storage.free_bytes/1073741824).toFixed(1)+' GB'} · 数据库 {effectiveData.runtime.storage.db_bytes==null?'未知':(effectiveData.runtime.storage.db_bytes/1048576).toFixed(1)+' MB'}</strong>
+                <p className="muted">近 24 小时 · 转存失败或受阻 {effectiveData.runtime.storage.failed_jobs} 条 · 整理异常记录 {effectiveData.runtime.storage.failed_records} 条</p>
+              </section>:<small className="muted">点击「重新检查」可读取存储状态，并只读验证已配置的 115、Emby 和 RE0 连接。</small>}
               {(
                 [
                   ['核心必选', `完成以下 ${summary.required.length} 项即可启动完整自动化流水线`, summary.required],
@@ -546,6 +584,15 @@ export function ReadinessModal({onClose}: {onClose: () => void}) {
                               </span>
                             </div>
                             <small>{isScanningItem ? '正在核验运行状态与配置…' : item.hint}</small>
+                            {!!item.subtasks?.length&&!isScanningItem&&<details open={item.status==='warning'} style={{marginTop:6}}>
+                              <summary style={{cursor:'pointer',fontSize:12}}>查看运行详情</summary>
+                              {item.subtasks.map(sub=><small key={sub.key} style={{display:'block',marginTop:5,whiteSpace:'normal'}}>
+                              {sub.label} · {sub.detail}
+                              {sub.last_success?' · 最近正常检查 '+new Date(sub.last_success*1000).toLocaleTimeString():''}
+                              {sub.recoverable&&<button type="button" className="button-soft" disabled={!!recovering||checking} onClick={()=>void recover(sub.key)}>{recovering===sub.key?'恢复中…':'恢复调度'}</button>}
+                              {sub.retry_at?' · 下次重试 '+new Date(sub.retry_at*1000).toLocaleTimeString():''}
+                            </small>)}
+                            </details>}
                             {item.subtasks && item.subtasks.length > 0 && !isScanningItem && (
                               <div className="readiness-subtasks" aria-label="调度子任务状态">
                                 {item.subtasks.map(sub => (

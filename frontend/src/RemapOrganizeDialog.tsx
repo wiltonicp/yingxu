@@ -1,3 +1,4 @@
+import {RecognitionRules} from './RecognitionRules';
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {AlertCircle,Check,Clapperboard,Film,Loader2,Search,Sparkles,Wand2,X} from 'lucide-react';
@@ -360,6 +361,7 @@ export function RemapOrganizeDialog({row,close,onSuccess}:{row:RemapRecordTarget
      <button type="button" className="remap-clear-selected" disabled={submitting} onClick={()=>{setSelected(null);setSubmitError('');}}>重选</button>
     </div>
 
+    <RecognitionRules key={selected.tmdb_id} initial={{alias:guessInitialQuery(row),tmdb_id:selected.tmdb_id,media_type:selected.media_type}}/>
     {selected.media_type==='tv'&&<div className="remap-tv-options">
      <div className="remap-season-row">
       <span className="remap-field-label">指定季号（可选）</span>

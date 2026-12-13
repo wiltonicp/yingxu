@@ -1,0 +1,39 @@
+.workspace-page .simple-more:popover-open{
+ display:grid;position:fixed;inset:auto;margin:0;padding:6px;gap:3px;
+ border:1px solid var(--divider,#8491aa45);border-radius:18px;min-width:148px;
+ background:var(--panel-solid,Canvas);color:var(--text,CanvasText);box-shadow:0 14px 48px #16264438;
+ max-height:calc(100dvh - 20px);overflow:auto;backdrop-filter:blur(32px);
+}
+.workspace-page .simple-more:popover-open button{
+ display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:38px;
+ padding:9px 14px;margin:0;width:100%;border:none;border-radius:12px;font-size:14px;
+ background:none;box-shadow:none;color:inherit;white-space:nowrap;
+}
+.workspace-page .simple-more:popover-open button:hover{background:#8491aa22}
+.workspace-page .simple-more:popover-open :is(button.danger,button.action-delete){color:var(--danger,#dc4545)}
+.workspace-page .simple-more:popover-open .receipt-action-group,.workspace-page .simple-more:popover-open .receipt-action-buttons{display:grid}
+.workspace-page .subscription-card-actions .more-trigger{margin-left:auto}
+.subscription-meter{display:block;width:100%;height:4px;border-radius:10px;background:#8292b52e;overflow:hidden;margin:5px 0}
+.subscription-meter>i{display:block;height:100%;border-radius:inherit;background:var(--accent,#3478f6)}
+.workspace-page .advanced-options{margin:14px 0;border-top:1px solid var(--divider,#8292b537);padding-top:12px}
+.advanced-options summary{cursor:pointer;font-weight:600;font-size:14px;line-height:1.5}
+.advanced-options[open] summary{margin-bottom:14px}
+.advanced-options summary small{font-weight:400;opacity:.72;margin-left:8px}
+.simple-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.simple-nav a{display:inline-flex;align-items:center;gap:6px}
+.workspace-page .simple-note{font-size:13px;line-height:1.6;margin:8px 0;opacity:.8}
+@media(max-width:760px){.workspace-page .simple-more:popover-open button{min-height:44px}.advanced-options summary small{display:block;margin-left:14px}}
+
+.workspace-page .workspace-tabs.processing-tabs{flex-wrap:wrap}
+.workspace-page .jobs-simple-toolbar{display:flex;flex-direction:row-reverse;align-items:center;gap:10px;flex-wrap:nowrap}
+.workspace-page .jobs-simple-toolbar .jobs-search-capsule{flex:1 1 auto;min-width:0;width:auto}
+.workspace-page .jobs-simple-toolbar button[aria-pressed=true]{color:var(--accent,#2674db)}
+.workspace-page .simple-more:popover-open{background:var(--surface-solid,light-dark(#fff,#202636))}
+:root[data-theme="dark"] .workspace-page .simple-more:popover-open{background:#202636;color:#f2f5fa}
+
+.workspace-page .jobs-simple-toolbar>button{flex:none;white-space:nowrap}
+@media(max-width:600px){
+ .workspace-page .jobs-simple-toolbar{flex-wrap:wrap;justify-content:flex-start}
+ .workspace-page .jobs-simple-toolbar .jobs-search-capsule{order:-1;flex-basis:100%}
+ .workspace-page .jobs-simple-toolbar>button{font-size:12px;min-height:32px;padding:5px 12px}
+}

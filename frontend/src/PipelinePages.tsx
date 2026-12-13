@@ -1,6 +1,7 @@
+import {MoreActions} from './MoreActions';
 import {ManualProcessingTasks} from './ManualProcessing';
 import './ProcessingRecords.css';
-import {useSearchParams} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {JobDetail,jobReason,jobErrorLabels as errorLabels} from './JobDetail';
 import {ProcessingReceiptActions} from './ProcessingReceiptActions';
 import {StatusBadge} from './StatusBadge';
@@ -35,8 +36,8 @@ const BatchProcessingDialog=lazy(loadBatchProcessingDialog);
 
 type Actions={busy:boolean;run:(work:()=>Promise<unknown>,options?:RunOptions)=>Promise<void>};
 type Monitor={enabled:boolean;channels:string[];target_cid:string;target_path:string;poll_interval_seconds:number;auto_transfer:boolean;include_keywords:string[];exclude_keywords:string[]};
-type TransferJob={id:number;title:string;status:string;error_code:string;attempt:number;updated_at?:number;created_at?:number};
-const AUTO_IGNORED_TRANSFER_CODES=new Set(['episode_identity_missing','share_cancelled','share_expired','share_has_no_video','empty_share','share_already_received','subscription_completed','subscription_inactive','monitor_disabled','source_revision_changed']);
+type TransferJob={next_run_at?:number;ignored:boolean;id:number;title:string;status:string;error_code:string;attempt:number;updated_at?:number;created_at?:number};
+
 const recordStatusLabels:Record<string,string>={ignored:'已忽略',succeeded:'成功',replaced:'成功',blocked:'失败',failed_identification:'失败',skipped:'成功',checking:'处理中',verified_partial:'处理中',pending:'处理中'};
 const lines=(value:string)=>value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 function date(value:number){return new Date(value*1000).toLocaleString('zh-CN',{hour12:false});}
@@ -260,8 +261,8 @@ export function JobsPage({busy, run}:Actions){
  const jobParam=params.get('job');
  const qParam=params.get('q')||params.get('file')||'';
  const statusParam=params.get('status');
- const initialStatus=statusParam==='failed'||statusParam==='succeeded'||statusParam==='dismissed'?statusParam:'all';
- const [offset,setOffset]=useState(0),[statusFilter,setStatusFilter]=useState<'all'|'succeeded'|'failed'|'dismissed'>(initialStatus),[draft,setDraft]=useState(qParam),[q,setQ]=useState(qParam),[repairRecord,setRepairRecord]=useState<{id:number;focusRepair:boolean}|null>(null),[deleteTarget,setDeleteTarget]=useState<RecordItem|null>(null),[batchDeleteOpen,setBatchDeleteOpen]=useState(false),[testOpen,setTestOpen]=useState(false),[selectedMap,setSelectedMap]=useState<Record<string,RecordItem>>({}),[batchOpen,setBatchOpen]=useState(false),[detailJobId,setDetailJobId]=useState<number|null>(()=>{
+ const initialStatus=statusParam==='failed'||statusParam==='active'||statusParam==='succeeded'||statusParam==='dismissed'?statusParam:'all';
+ const [offset,setOffset]=useState(0),[statusFilter,setStatusFilter]=useState<'all'|'active'|'succeeded'|'failed'|'dismissed'>(initialStatus),[draft,setDraft]=useState(qParam),[q,setQ]=useState(qParam),[repairRecord,setRepairRecord]=useState<{id:number;focusRepair:boolean}|null>(null),[deleteTarget,setDeleteTarget]=useState<RecordItem|null>(null),[batchDeleteOpen,setBatchDeleteOpen]=useState(false),[testOpen,setTestOpen]=useState(false),[selectMode,setSelectMode]=useState(false),[selectedMap,setSelectedMap]=useState<Record<string,RecordItem>>({}),[batchOpen,setBatchOpen]=useState(false),[detailJobId,setDetailJobId]=useState<number|null>(()=>{
   const parsed=jobParam?Number(jobParam):NaN;
   return Number.isInteger(parsed)&&parsed>0?parsed:null;
  });
@@ -271,14 +272,14 @@ export function JobsPage({busy, run}:Actions){
   if(Number.isInteger(parsed)&&parsed>0)setDetailJobId(parsed);
  },[jobParam]);
  useEffect(()=>{
-  if(statusParam==='failed'||statusParam==='succeeded'||statusParam==='dismissed'||statusParam==='all'){
+  if(statusParam==='failed'||statusParam==='active'||statusParam==='succeeded'||statusParam==='dismissed'||statusParam==='all'){
    setStatusFilter(statusParam);setOffset(0);
   }
  },[statusParam]);
  useEffect(()=>{
   setDraft(qParam);setQ(qParam);setOffset(0);
  },[qParam]);
- useEffect(()=>setSelectedMap({}),[statusFilter,q]);
+ useEffect(()=>{setSelectedMap({});setSelectMode(false);},[statusFilter,q]);
  function clearSearch(){
   setDraft('');setQ('');setOffset(0);
   if(params.has('q')||params.has('file')){
@@ -295,32 +296,32 @@ export function JobsPage({busy, run}:Actions){
    setParams(next,{replace:true});
   }
  }
+ type Card={kind:'transfer';job:TransferJob}|{kind:'record';row:RecordItem};
+ type Feed={items:Card[];total:number;limit:number;summary:Record<string,number>};
  const records=useQuery({
-  queryKey:['processing-records',statusFilter,'all',q,offset],
-  queryFn:({signal})=>api<{items:RecordItem[];total:number;limit:number;summary?:{total:number;succeeded:number;failed:number;skipped:number;ignored?:number}}>('/processing/records?status='+statusFilter+'&kind=all&q='+encodeURIComponent(q)+'&offset='+offset,{signal}),
-  refetchInterval:query=>query.state.data?.items.some(r=>!['succeeded','skipped','replaced','ignored','blocked','failed_identification'].includes(r.status))?5000:false,
+  queryKey:['processing-records','feed',statusFilter,q,offset],
+  queryFn:({signal})=>api<Feed>('/task-feed?status='+statusFilter+'&q='+encodeURIComponent(q)+'&offset='+offset,{signal}),
+  refetchInterval:query=>query.state.data?.summary.active?5000:30000,
  });
- const blockedTransfersQuery=useQuery({
-  queryKey:['jobs',0,'failed',q],
-  queryFn:({signal})=>api<{items:TransferJob[];total:number}>('/jobs?offset=0&limit=100&status=failed&q='+encodeURIComponent(q),{signal}),
-  refetchInterval:30000,
- });
- const allBlockedTransfers=(blockedTransfersQuery.data?.items||[]).filter(j=>['blocked','failed'].includes(j.status));
- const autoIgnoredTransfers=allBlockedTransfers.filter(j=>AUTO_IGNORED_TRANSFER_CODES.has(j.error_code));
- const realFailedTransfers=allBlockedTransfers.filter(j=>!AUTO_IGNORED_TRANSFER_CODES.has(j.error_code));
- const items=records.data?.items||[];
+ const firstLoad=useRef(true);
+ useEffect(()=>{
+  if(!records.data||!firstLoad.current)return;
+  firstLoad.current=false;
+  if(statusParam||jobParam||q||statusFilter!=='all')return;
+  if(records.data.summary.failed)setStatusFilter('failed');
+  else if(records.data.summary.active)setStatusFilter('active');
+ },[records.data,statusFilter,statusParam,jobParam,q]);
+ const mergedCards=(records.data?.items||[]).map(card=>({...card,key:card.kind==='transfer'?'transfer-'+card.job.id:'record-'+card.row.file_id}));
+ const items=mergedCards.flatMap(card=>card.kind==='record'?[card.row]:[]);
+ const transfers=mergedCards.flatMap(card=>card.kind==='transfer'?[card.job]:[]);
  const total=records.data?.total??0,limit=records.data?.limit??30;
  const summary=records.data?.summary;
- const normalCount=summary?.succeeded??0;
- const ignoredCount=(summary?.ignored??0)+(summary?.skipped??0)+autoIgnoredTransfers.length;
- const failedCount=(summary?.failed??0)+realFailedTransfers.length;
- const allCount=(summary?.total??total)+realFailedTransfers.length+autoIgnoredTransfers.length;
- const visibleTransfers=offset>0?[]:statusFilter==='failed'?realFailedTransfers:statusFilter==='dismissed'?autoIgnoredTransfers:statusFilter==='all'?allBlockedTransfers:[];
- const mergedCards=[
-  ...visibleTransfers.map(j=>({kind:'transfer' as const,ts:j.updated_at||j.created_at||0,key:'transfer-'+j.id,job:j})),
-  ...items.map(row=>({kind:'record' as const,ts:row.created_at||0,key:'record-'+row.file_id,row})),
- ].sort((a,b)=>b.ts-a.ts);
- const eligible=(row:RecordItem)=>!row.no_longer_pending&&['blocked','failed_identification'].includes(row.status)&&!row.changed&&!row.has_pending_remote&&!row.deleted_source_files;
+ const normalCount=summary?.succeeded??0,ignoredCount=summary?.dismissed??0;
+ const failedCount=summary?.failed??0,allCount=summary?.all??0;
+ useEffect(()=>{
+  if(records.data&&offset>0&&offset>=total)setOffset(Math.max(0,Math.ceil(total/limit)-1)*limit);
+ },[records.data,offset,total,limit]);
+ const eligible=(row:RecordItem)=>!row.no_longer_pending&&['blocked','failed_identification','succeeded'].includes(row.status)&&!row.changed&&!row.has_pending_remote&&!row.deleted_source_files;
  const selectedRows=Object.values(selectedMap);
  const checkedCount=selectedRows.length;
  const batchOrganizableIds=selectedRows.filter(eligible).map(r=>r.file_id);
@@ -342,7 +343,7 @@ export function JobsPage({busy, run}:Actions){
    return next;
   });
  }
- const clearableTransferIds=(statusFilter==='dismissed'?autoIgnoredTransfers:statusFilter==='failed'?realFailedTransfers:[]).filter(j=>j.error_code!=='result_unknown').map(j=>j.id);
+ const clearableTransferIds=(statusFilter==='dismissed'||statusFilter==='failed'?transfers:[]).filter(j=>j.error_code!=='result_unknown').map(j=>j.id);
  async function batchDeleteTransfers(){
   if(!clearableTransferIds.length)return;
   const ok=await askConfirm({
@@ -358,10 +359,10 @@ export function JobsPage({busy, run}:Actions){
   },{domains:['jobs']});
  }
  const statCards=[
-  {key:'all' as const,label:'全部',count:allCount,tone:'all',icon:Layers},
-  {key:'succeeded' as const,label:'成功',count:normalCount,tone:'succeeded',icon:CheckCircle2},
-  {key:'failed' as const,label:'失败',count:failedCount,tone:'failed',icon:AlertTriangle},
-  {key:'dismissed' as const,label:'已忽略',count:ignoredCount,tone:'active',icon:EyeOff},
+  {key:'failed' as const,label:'待我处理',count:failedCount,tone:'failed',icon:AlertTriangle},
+  {key:'active' as const,label:'进行中',count:summary?.active??0,tone:'active',icon:RefreshCw},
+  {key:'succeeded' as const,label:'已完成',count:normalCount,tone:'succeeded',icon:CheckCircle2},
+  {key:'all' as const,label:'全部记录',count:allCount,tone:'all',icon:Layers},
  ];
  const totalVisible=mergedCards.length;
  return <div className={'processing-records-page jobs-center-page'+(checkedCount?' has-batch-selection':'')}>
@@ -374,8 +375,9 @@ export function JobsPage({busy, run}:Actions){
   <div className="page-title jobs-page-head">
    <div><h1>任务中心</h1></div>
    <div className="jobs-head-actions">
+    {(items.length>0||clearableTransferIds.length>0||selectMode)&&<button type="button" className={selectMode?'primary':'button-soft'} onClick={()=>{if(selectMode){setSelectMode(false);setSelectedMap({});}else{setSelectMode(true);}}}>{selectMode?'完成管理':'批量操作'}</button>}
     <button type="button" className="button-soft" onMouseEnter={()=>{void loadRecognitionTestDialog();}} onFocus={()=>{void loadRecognitionTestDialog();}} onClick={()=>setTestOpen(true)}>识别测试</button>
-    <button type="button" className="button-soft jobs-refresh-btn" disabled={records.isFetching||blockedTransfersQuery.isFetching} onClick={()=>{void records.refetch();void blockedTransfersQuery.refetch();}}>
+    <button type="button" className="button-soft jobs-refresh-btn" disabled={records.isFetching} onClick={()=>{void records.refetch();}}>
      <RefreshCw size={15} className={records.isFetching?'jobs-spin':''} aria-hidden="true"/>
      <span>刷新</span>
     </button>
@@ -397,6 +399,7 @@ export function JobsPage({busy, run}:Actions){
   </section>
 
   <section className="jobs-simple-toolbar">
+   <button type="button" className="button-soft" aria-pressed={statusFilter==='dismissed'} onClick={()=>{setOffset(0);setStatusFilter(statusFilter==='dismissed'?'all':'dismissed');}}>{statusFilter==='dismissed'?'返回全部':'已忽略 · '+ignoredCount}</button>
    <form className="record-search jobs-search-capsule" onSubmit={e=>{e.preventDefault();setQ(draft.trim());setOffset(0);}}>
     <Search size={16} aria-hidden="true"/>
     <input aria-label="搜索电影或剧集" value={draft} maxLength={100} onChange={e=>setDraft(e.target.value)} placeholder="搜索电影名、剧集名或原文件名…"/>
@@ -405,43 +408,50 @@ export function JobsPage({busy, run}:Actions){
    </form>
   </section>
 
-  {(canSelectPage&&!checkedCount||clearableTransferIds.length>0)&&<div className="record-select-page" style={{display:'flex',gap:'8px',justifyContent:'flex-end',flexWrap:'wrap'}}>{canSelectPage&&!checkedCount&&<button type="button" onClick={selectPage}>全选本页</button>}{clearableTransferIds.length>0&&<button type="button" className="action-delete" disabled={busy} onClick={()=>void batchDeleteTransfers()}>一键清理 {clearableTransferIds.length} 条转存记录</button>}</div>}
+  {selectMode&&<div className="record-select-page" style={{display:'flex',gap:'8px',justifyContent:'flex-end',flexWrap:'wrap'}}>{selectMode&&canSelectPage&&<button type="button" onClick={selectPage}>全选本页</button>}{selectMode&&checkedCount>0&&<button type="button" onClick={()=>setSelectedMap({})}>取消全选</button>}{clearableTransferIds.length>0&&<button type="button" className="action-delete" disabled={busy} onClick={()=>void batchDeleteTransfers()}>清理本页 {clearableTransferIds.length} 条转存记录</button>}</div>}
   {checkedCount>0&&<div className="batch-toolbar record-selection-toolbar" aria-label="批量操作">
    <span role="status">已选 {checkedCount}{checkedCount===50?' / 50':''}</span>
    {canSelectPage&&checkedCount<50&&<button type="button" className="record-select-more" onClick={selectPage}>全选本页</button>}
-   <button type="button" onClick={()=>setSelectedMap({})}>清空</button>
+   <button type="button" onClick={()=>{setSelectedMap({});setSelectMode(false);}}>取消</button>
    {batchOrganizableIds.length>0&&<button type="button" className="primary" onMouseEnter={()=>{void loadBatchProcessingDialog();}} onFocus={()=>{void loadBatchProcessingDialog();}} onClick={()=>setBatchOpen(true)}>批量整理 ({batchOrganizableIds.length})</button>}
    <button type="button" className="danger" onClick={()=>setBatchDeleteOpen(true)}>批量删除 ({checkedCount})</button>
   </div>}
 
   {records.error&&<p className="error" role="alert">{records.error.message}</p>}
-  {records.isPending?<Loading count={4}/>:records.error?null:totalVisible===0?<EmptyState icon={<ListChecks size={26}/>} title={statusFilter==='all'&&!q?'暂无记录':'没有匹配的记录'} description={statusFilter==='all'&&!q?'每部电影、每集剧集入库后会在这里显示一条记录。':'试试切换状态或清空搜索词。'} action={(statusFilter!=='all'||q)&&<button type="button" className="button-soft" onClick={()=>{setStatusFilter('all');clearSearch();}}>重置筛选</button>}/>:<div className="organize-record-list" role="list" aria-label="任务列表">
+  {records.isPending?<Loading count={4}/>:records.error?null:totalVisible===0?<EmptyState icon={<ListChecks size={26}/>} title={!q&&statusFilter==='failed'?'暂时没有需要你处理的任务':statusFilter==='all'&&!q?'暂无记录':'没有匹配的记录'} description={!q&&statusFilter==='failed'?'可切换到进行中或全部记录查看进度。':statusFilter==='all'&&!q?'转存队列、待处理异常和逐文件整理记录会显示在这里。':'试试切换状态或清空搜索词。'} action={(statusFilter!=='all'||q)&&<button type="button" className="button-soft" onClick={()=>{setStatusFilter('all');clearSearch();}}>重置筛选</button>}/>:<div className="organize-record-list" role="list" aria-label="任务列表">
    {mergedCards.map(card=>{
     if(card.kind==='transfer'){
      const j=card.job;
-     const isAutoIgnored=AUTO_IGNORED_TRANSFER_CODES.has(j.error_code);
+     const isAutoIgnored=j.ignored;
+     const needsAuth=['drive115_auth_expired','drive115_not_connected'].includes(j.error_code);
+     const activeTransfer=['running','queued','retry_wait'].includes(j.status);
      const ts=j.updated_at||j.created_at||0;
      const stamp=ts?new Date(ts*1000).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
      const errText=errorLabels[j.error_code]||jobReason(j.status,j.error_code);
-     return <article className="organize-record-card" data-record-status={isAutoIgnored?'skipped':'blocked'} role="listitem" key={card.key}>
+     return <article className="organize-record-card" data-record-status={activeTransfer?'pending':isAutoIgnored?'skipped':'blocked'} role="listitem" key={card.key}>
       <div className="record-card-heading">
        <div className="record-card-identity">
-        <div className="record-type-icon" aria-hidden="true">{isAutoIgnored?<EyeOff size={18}/>:<AlertTriangle size={18}/>}</div>
+        <div className="record-type-icon" aria-hidden="true">{activeTransfer?<RefreshCw size={18}/>:isAutoIgnored?<EyeOff size={18}/>:<AlertTriangle size={18}/>}</div>
         <div className="record-card-title">
          <h3 title={j.title}>{j.title}</h3>
          <div className="record-card-tags"><span>115 转存</span><b>#{j.id}</b></div>
         </div>
        </div>
-       <StatusBadge status={isAutoIgnored?'skipped':'blocked'} label={isAutoIgnored?'自动忽略':'转存失败'}/>
+       <StatusBadge status={activeTransfer?j.status:isAutoIgnored?'skipped':'blocked'} label={activeTransfer?(j.status==='retry_wait'?'等待自动重试':jobReason(j.status,'')):isAutoIgnored?'自动忽略':j.error_code==='result_unknown'?'待核对':'待处理'}/>
       </div>
-      <div className="record-card-note"><p className={isAutoIgnored?'record-note-muted':'record-note-error'}>{errText}</p></div>
+      {j.status==='retry_wait'&&<p className="simple-note">接收前网络异常，尚未转存。{j.next_run_at?'预计 '+new Date(j.next_run_at*1000).toLocaleTimeString()+' 后重试。':'将自动重试。'}</p>}
+      {!activeTransfer&&<div className="record-card-note"><p className={isAutoIgnored?'record-note-muted':'record-note-error'}>{errText}</p></div>}
       <div className="record-card-bottom">
        <time>{stamp}</time>
        <div className="record-card-actions">
-        <button type="button" className="action-inspect" onClick={()=>setDetailJobId(j.id)}>详情</button>
-        {j.error_code!=='result_unknown'&&j.attempt<5&&<button type="button" className="action-resume" disabled={busy} onClick={()=>void run(async()=>{await api('/jobs/'+j.id+'/retry','POST');showToast(`任务 #${j.id} 已重新排队`,'success');},{domains:['jobs']})}>重试</button>}
+        <button type="button" className="action-inspect" onClick={()=>setDetailJobId(j.id)}>{j.error_code==='result_unknown'?'查看并核对':'详情'}</button>
+        {needsAuth&&<Link className="text-link" to="/settings/drive115">重新授权</Link>}
+        {!activeTransfer&&!isAutoIgnored&&j.error_code!=='result_unknown'&&j.attempt<5&&!needsAuth&&<button type="button" className="action-resume" disabled={busy} onClick={()=>void run(async()=>{await api('/jobs/'+j.id+'/retry','POST');showToast(`任务 #${j.id} 已重新排队`,'success');},{domains:['jobs']})}>重试</button>}
+        {!activeTransfer&&j.error_code!=='result_unknown'&&<MoreActions label={j.title}>
+        {needsAuth&&j.attempt<5&&<button type="button" className="action-resume" disabled={busy} onClick={()=>void run(async()=>{await api('/jobs/'+j.id+'/retry','POST');showToast('已重新排队','success');},{domains:['jobs']})}>授权后重试</button>}
         {!isAutoIgnored&&j.error_code!=='result_unknown'&&<button type="button" className="action-ignore" disabled={busy} onClick={()=>void run(async()=>{await api('/jobs/'+j.id+'/dismiss','POST');showToast(`已忽略任务 #${j.id}`,'success');},{domains:['jobs']})}>忽略</button>}
-        {j.error_code!=='result_unknown'&&<button type="button" className="action-delete" disabled={busy} onClick={()=>void (async()=>{const ok=await askConfirm({title:`删除转存记录（#${j.id}）？`,description:`仅移除《${j.title}》这条 115 转存记录，不影响 115 网盘和 Emby 中已有文件。`,confirmLabel:'确认删除',tone:'danger'});if(!ok)return;await run(async()=>{await api('/jobs/'+j.id+'/delete','POST');showToast(`已删除任务 #${j.id}`,'success');},{domains:['jobs']});})()}>删除</button>}
+        {!activeTransfer&&j.error_code!=='result_unknown'&&<button type="button" className="action-delete" disabled={busy} onClick={()=>void (async()=>{const ok=await askConfirm({title:`删除转存记录（#${j.id}）？`,description:`仅移除《${j.title}》这条 115 转存记录，不影响 115 网盘和 Emby 中已有文件。`,confirmLabel:'确认删除',tone:'danger'});if(!ok)return;await run(async()=>{await api('/jobs/'+j.id+'/delete','POST');showToast(`已删除任务 #${j.id}`,'success');},{domains:['jobs']});})()}>删除</button>}
+        </MoreActions>}
        </div>
       </div>
      </article>;
@@ -449,16 +459,16 @@ export function JobsPage({busy, run}:Actions){
     const row=card.row;
     const ignored=row.status==='ignored',autoSkipped=row.status==='skipped';
     const failed=!row.no_longer_pending&&['blocked','failed_identification'].includes(row.status);
-    const active=['checking','verified_partial','pending'].includes(row.status);
-    const statusText=failed?'失败':active?'处理中':ignored?'手动忽略':autoSkipped?'自动忽略':'成功';
+    const active=!row.no_longer_pending&&['checking','verified_partial','pending','retry_wait'].includes(row.status);
+    const statusText=failed?'待处理':row.status==='retry_wait'?'等待自动重试':active?'处理中':ignored?'手动忽略':autoSkipped?'自动忽略':'成功';
     const episode=row.season!=null&&row.episode!=null?'S'+String(row.season).padStart(2,'0')+'E'+String(row.episode).padStart(2,'0'):'';
-    const canRepair=!row.deleted_source_files&&!['replaced','ignored'].includes(row.status);
+    const canRepair=!row.no_longer_pending&&!row.deleted_source_files&&!['replaced','ignored'].includes(row.status);
     const isChecked=Boolean(selectedMap[row.file_id]);
     const fullDate=new Date(row.created_at*1000),stamp=fullDate.toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-    return <article className="organize-record-card" data-record-status={row.status} role="listitem" key={card.key}>
-     <label className="batch-file-select"><input type="checkbox" checked={isChecked} onChange={()=>toggleRow(row)}/>选择</label>
+    return <article className={'organize-record-card'+(selectMode?' is-selectable':'')+(isChecked?' is-selected':'')} data-record-status={row.status} role="listitem" key={card.key} onClick={selectMode?()=>toggleRow(row):undefined}>
      <div className="record-card-heading">
       <div className="record-card-identity">
+       {selectMode&&<input type="checkbox" className="record-inline-check" aria-label={'选择 '+(row.title||row.filename)} checked={isChecked} onClick={e=>e.stopPropagation()} onChange={()=>toggleRow(row)}/>}
        <div className={'record-type-icon '+(row.media_type==='tv'?'record-tv':'')} aria-hidden="true">{row.media_type==='tv'?<Clapperboard size={19}/>:<Film size={19}/>}</div>
        <div className="record-card-title">
         <h3 title={row.title||row.filename}>{row.title||'待识别文件'}</h3>
@@ -476,15 +486,18 @@ export function JobsPage({busy, run}:Actions){
       <span>{row.tmdb_id?'TMDB '+row.tmdb_id:'影视身份待确认'}</span>
      </div>
      {(ignored||autoSkipped||row.error_code||active)&&<div className="record-card-note">
-      {ignored?<p className="record-note-muted">已手动忽略此条记录</p>:autoSkipped?<p className="record-note-muted">媒体库已有对应剧集/版本，自动忽略</p>:row.error_code?<p className="record-note-error">{processingErrors[row.error_code]||row.error_code}</p>:<p className="record-note-muted">{processingSteps[row.step]||row.step}</p>}
+      {active&&row.status==='retry_wait'?<p className="record-note-muted">影视资料服务暂时不可用，系统将自动重新核对。</p>:ignored?<p className="record-note-muted">已手动忽略此条记录</p>:autoSkipped?<p className="record-note-muted">媒体库已有对应剧集/版本，自动忽略</p>:row.error_code?<p className="record-note-error">{processingErrors[row.error_code]||row.error_code}</p>:<p className="record-note-muted">{processingSteps[row.step]||row.step}</p>}
      </div>}
      <div className="record-card-bottom">
       <time dateTime={fullDate.toISOString()} title={date(row.created_at)}>{stamp}</time>
-      <div className="record-card-actions">
+      <div className="record-card-actions" onClick={selectMode?e=>e.stopPropagation():undefined}>
        <button type="button" className="action-inspect" onClick={()=>setRepairRecord({id:row.id,focusRepair:false})}>详情</button>
-       {canRepair&&<button type="button" className="action-resume" onClick={()=>setRepairRecord({id:row.id,focusRepair:true})}>重新整理</button>}
+       {canRepair&&failed&&!row.has_pending_remote&&<button type="button" className="action-resume" onClick={()=>setRepairRecord({id:row.id,focusRepair:true})}>{row.status==='failed_identification'?'修正识别':'重新整理'}</button>}
+       {!active&&<MoreActions label={row.title||row.filename}>
+       {canRepair&&!failed&&<button type="button" onClick={()=>setRepairRecord({id:row.id,focusRepair:true})}>重新整理</button>}
        {!row.no_longer_pending&&['blocked','failed_identification','ignored'].includes(row.status)&&<ProcessingReceiptActions fileId={row.file_id} updatedAt={row.receipt_updated_at||0} ignored={ignored} dismissOnly compact/>}
        <button type="button" className="action-delete" onClick={()=>setDeleteTarget(row)}>删除</button>
+       </MoreActions>}
       </div>
      </div>
     </article>;

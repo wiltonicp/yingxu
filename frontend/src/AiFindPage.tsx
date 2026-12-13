@@ -219,6 +219,12 @@ function searchError(error: unknown) {
 
 function receiptMessage(ack: Ack) {
   if (ack.state === 'accepted') {
+    if(ack.scope_label){
+      const quality=ack.quality==='2160p'?'4K':ack.quality||'统一策略';
+      return ack.action==='request'
+        ? `已提交申请 · ${ack.scope_label} · ${quality}，等待管理员审核。`
+        : `已订阅 · ${ack.scope_label} · ${quality}。可在「我的订阅」查看补集进度。`;
+    }
     if (ack.action === 'request') return ack.status === 'pending' || !ack.status ? '申请已送审，等管理员处理；这不代表已经入库。' : '申请已登记，请到任务进度查看审核状态。';
     if (ack.action === 'subscribe') {
       return ack.quality
@@ -1960,7 +1966,7 @@ export default function AiFindPage({
                               </li>
                               <li>
                                 <strong>精准找片与补集</strong>
-                                <span>直接输入片名、年份、画质或季集，例如「星际穿越 4K」或「凡人修仙传 第1季」。</span>
+                                <span>例如「帮我订阅庆余年第二季，要4K的」或「帮我补齐庆余年第二季缺少的集数」。</span>
                               </li>
                               {admin && (
                                 <li>
@@ -2369,7 +2375,7 @@ export default function AiFindPage({
                                       )
                                     }
                                   >
-                                    {result.subscribe_quality
+                                    {result.subscribe_scope ? '确认订阅 · '+result.subscribe_scope : result.subscribe_quality
                                       ? `确认按 ${result.subscribe_quality} 订阅整部`
                                       : '确认按经典策略订阅整部'}
                                   </button>
@@ -2381,7 +2387,7 @@ export default function AiFindPage({
                                     disabled={!actionable || busy}
                                     onClick={() => void confirmAction(turn.id, result.action!, '小映正在把申请送审…')}
                                   >
-                                    确认提交审核申请
+                                    {result.subscribe_scope?'确认申请 · '+result.subscribe_scope:'确认提交审核申请'}
                                   </button>
                                 )}
                               </div>

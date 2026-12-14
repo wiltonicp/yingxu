@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.7-2563eb?style=flat-square" alt="版本 1.6.7" />
+  <img src="https://img.shields.io/badge/version-1.6.8-2563eb?style=flat-square" alt="版本 1.6.8" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.7-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.7" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.8-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.8" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.7**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.8**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.7 目标 |
+| 项目 | v1.6.8 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.7`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.7`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.8`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.8`。
 
 部署前请确认：
 
@@ -306,6 +306,19 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.8 Emby 302 播放器兼容性修复与监控增强
+
+### Emby 302 播放器兼容性修复
+
+- 修复网易爆米花（Filmly）等第三方播放器走 /Items/{id}/File、/Videos/{id}/{sourceId}/stream、/Videos/{id}/stream/... 等路径时未命中 302 导致服务器中转的问题，统一纳入 302 直连与「仅允许直连播放」管控。
+- 修复 SenPlayer 等客户端在外网（手机流量/公网）环境下读取 PlaybackInfo 中内网 STRM 地址导致点播失败的问题：对映序受管 STRM 改写 Protocol 与虚拟 Path，引导客户端统一通过反代 DirectStreamUrl 完成 302 直连。
+- 兼容无引号 Token=... 认证头与 x-mediabrowser-token 查询参数。
+
+### 302 播放监控增强
+
+- 将 PlaybackInfo 阶段的 401/403/5xx 失败纳入 302 播放监控记录，便于排查未重新登录绑定会话或权限异常导致的点播失败。
+- 新增 /Items/File 原始文件读取原因分类显示。
 
 ## v1.6.7 自动识别 2.0、小映按季订阅与 302 播放监控
 

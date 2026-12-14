@@ -15,7 +15,7 @@ const reasons:Record<string,string>={
  direct:'已返回 115 临时直链',direct_compat:'已返回 115 临时直链（兼容模式）',multiple:'未选定唯一媒体源',unmanaged:'未识别为映序管理的 STRM',
  missing_static:'播放请求缺少 static=true',not_static:'未请求静态串流',transcode_params:'请求包含转码参数',relay_blocked:'已开启仅直连，阻止服务器中转',
  playlist:'HLS / DASH 播放列表',segment:'媒体分片，经 Emby 返回',
- download:'文件下载请求',audio:'音频流',other_stream:'其他媒体流，未命中跳转路径',upstream_redirect:'Emby 返回重定向',
+ download:'文件下载请求',file:'原始文件读取 (/Items/File)',audio:'音频流',other_stream:'其他媒体流，未命中跳转路径',upstream_redirect:'Emby 返回重定向',
  login:'请从反代入口重新登录',permission:'播放权限或直串条件不满足',missing:'媒体或索引不存在',unsupported:'服务或直链不可用',
  lookup_error:'媒体核验或地址解析失败',static:'静态播放请求未成功'
 };

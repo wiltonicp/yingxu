@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.8-2563eb?style=flat-square" alt="版本 1.6.8" />
+  <img src="https://img.shields.io/badge/version-1.6.9-2563eb?style=flat-square" alt="版本 1.6.9" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.8-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.8" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.9-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.9" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.8**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.9**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.8 目标 |
+| 项目 | v1.6.9 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.8`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.8`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.9`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.9`。
 
 部署前请确认：
 
@@ -306,6 +306,23 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.9 302 播放监控升级（正在播放/用户/设备）与直连拦截优化
+
+### 302 播放监控全面升级
+
+- 新增「正在播放」实时面板：实时同步 Emby 活跃播放会话，展示当前观看用户、播放器、设备名、片名（含季集）、播放/暂停状态与进度，并关联标注 115 直连、服务器中转或未经过本机反代。
+- 新增 Emby 用户名与设备名追踪：每条播放记录明确展示用户、播放器与设备，「今日用量排行」支持按 Emby 用户或按播放器一键切换并联动筛选。
+- 重构监控状态与筛选：将「已拦截中转」与「播放异常」独立统计和配色，新增一键状态筛选标签（全部 / 服务器中转 / 115 直连 / 已拦截中转 / 播放异常），细化「仅允许直连」的具体拦截原因（HLS 分片、转码请求、非静态流、多版本未选源、非映序 STRM）。
+
+### Emby 302 播放器兼容性修复
+
+- 移除 MaxStreamingBitrate 的转码误判，修复 SenPlayer 等客户端省略 static=true 但携带码率上限提示时被「仅允许直连」误拦截的问题。
+
+### 发布控制台增强
+
+- 新增「清理发布机缓存」功能并在正式发布后自动清理历史构建目录、Docker 构建缓存及旧版本镜像，仅保留上次/最新镜像。
+- 每次正式发布完成后自动将下次发布的默认基础镜像更新为刚发布的版本。
 
 ## v1.6.8 Emby 302 播放器兼容性修复与监控增强
 

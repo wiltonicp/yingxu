@@ -8,10 +8,10 @@
 <p align="center">面向个人服务器与 NAS 的媒体发现、订阅与入库管理工具。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.9-2563eb?style=flat-square" alt="版本 1.6.9" />
+  <img src="https://img.shields.io/badge/version-1.6.10-2563eb?style=flat-square" alt="版本 1.6.10" />
   <img src="https://img.shields.io/badge/platform-Linux%20amd64-334155?style=flat-square" alt="Linux amd64" />
   <img src="https://img.shields.io/badge/deploy-Docker-2496ed?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker 部署" />
-  <img src="https://img.shields.io/badge/DockerHub-v1.6.9-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.9" />
+  <img src="https://img.shields.io/badge/DockerHub-v1.6.10-2496ed?style=flat-square&amp;logo=docker" alt="DockerHub 镜像 v1.6.10" />
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **发现 / 订阅 → 资源匹配 → 115 核对入库 → 整理刮削 → STRM / NFO → 媒体服务**
 
-> **v1.6.9**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
+> **v1.6.10**：[DockerHub 镜像](https://hub.docker.com/r/wiltonicp/yingxu/tags)现已支持公开拉取。默认 Web 入口 **3008**，可选 Emby 302 反代入口 **18099**；使用 Linux host 网络，无需端口映射。
 
 ## 主要功能
 
@@ -53,7 +53,7 @@
 
 ## 支持环境
 
-| 项目 | v1.6.9 目标 |
+| 项目 | v1.6.10 目标 |
 | --- | --- |
 | 部署方式 | Docker Engine + Docker Compose 插件 |
 | CPU 架构 | Linux x86-64 / `linux/amd64` |
@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.9`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.9`。
+镜像提供 **`wiltonicp/yingxu:latest`**（当前最新版）和 **`wiltonicp/yingxu:v1.6.10`**（固定版本）。下方使用 `latest`；需要锁定版本时，将 `image` 改为 `wiltonicp/yingxu:v1.6.10`。
 
 部署前请确认：
 
@@ -306,6 +306,18 @@ docker compose logs --tail=100 yingxu
 - 手机登录改为系统字体、透明下划线输入和低饱和蓝色按钮，iPhone 适配保留。
 
 升级请等待写入任务结束，保留原 data（数据库与 credentials.key）及 library 挂载，然后执行 `docker compose pull && docker compose up -d`。历史重复媒体不自动删除。
+
+## v1.6.10 Emby 302 全客户端兼容加固与拦截可观测性增强
+
+### Emby 302 全客户端兼容加固
+
+- 增强路径与认证规范化：统一折叠多余斜杠、重复 /emby 前缀及自定义上下文路径，兼容尾部斜杠、长文件名路径与带特殊字符的 MediaSourceId（支持不区分大小写匹配）；扩展 X-MediaBrowser-Authorization、apikey 查询参数、宽容 Token 提取，以及 static=1/0、空白转码参数与空 POST PlaybackInfo 请求体等第三方播放器差异。
+- 修正多版本媒体来源标题记录及 PlaybackInfo 反代前缀推导，避免多版本影片或带子路径部署下直连地址拼接异常。
+
+### 302 播放监控与拦截可观测性增强
+
+- 细分「仅允许直连」拦截阶段：区分请求前按路径拦截（relay_blocked_path）与上游返回视频流按 MIME 拦截（relay_blocked_mime），在监控明细与日志中心输出脱敏后的路径模板及 Content-Type，便于快速定位第三方客户端非标准直连路径。
+- 扩展播放器与设备识别：新增 Fileball、Forward、AfuseKt、Hills、IINA、PotPlayer、nPlayer 客户端识别，补充从 X-Emby-Device-Name / X-MediaBrowser-Device-Name 查询参数提取设备名。
 
 ## v1.6.9 302 播放监控升级（正在播放/用户/设备）与直连拦截优化
 

@@ -9,7 +9,7 @@ import './EmbyTraffic.css';
 type Counts={direct:number;relay:number;redirect:number;blocked?:number;failed:number;media_bytes:number;other_bytes:number};
 const modes={relay:'服务器中转',direct:'115 直连',blocked:'已拦截中转',redirect:'上游跳转',failed:'播放异常'};
 type Mode=keyof typeof modes;
-type Entry={mode:Mode;reason:string;client:string;user?:string;device?:string;item:string;title:string;first:number;last:number;active:number;requests:number;size:number;status:number;interrupted:number};
+type Entry={mode:Mode;reason:string;client:string;user?:string;device?:string;item:string;title:string;first:number;last:number;active:number;requests:number;size:number;status:number;interrupted:number;stage?:string;path_template?:string;content_type?:string};
 type NowPlaying={user:string;client:string;device:string;title:string;item:string;paused:boolean;position:number;duration:number;play_method:string;route:string};
 type Traffic={started:number;updated:number;warning:boolean;direct_only?:boolean;listener:{port:number|null;state:string;error:string|null};today:Counts;total:Counts;rate:number;clients:Record<string,Counts>;users?:Record<string,Counts>;days:(Counts&{date:string})[];rows:Entry[];now_playing?:NowPlaying[]};
 
@@ -22,6 +22,8 @@ const reasons:Record<string,string>={
  not_static:'客户端请求了非静态流（可能触发转码）',
  transcode_params:'客户端携带了转码参数',
  relay_blocked:'已开启仅直连，已拦下中转，0 流量消耗',
+ relay_blocked_path:'已开启仅直连，请求前按路径拦下中转，0 流量消耗',
+ relay_blocked_mime:'已开启仅直连，上游返回视频流已拦下中转，0 流量消耗',
  blocked_not_static:'已开启仅直连，已拦下非静态流请求',
  blocked_transcode:'已开启仅直连，已拦下转码请求',
  blocked_hls:'已开启仅直连，已拦下 HLS / DASH 分片',
@@ -212,7 +214,7 @@ export default function EmbyTraffic(){
        {!!row.active&&<span className="traffic-live">传输中</span>}
       </div>
       <small>{reasons[row.reason]||'播放请求'}</small>
-      <small className="traffic-tech">HTTP {row.status} · {row.requests} 次请求{row.interrupted?' · 中断 '+row.interrupted+' 次':''}</small>
+      <small className="traffic-tech">HTTP {row.status} · {row.requests} 次请求{row.interrupted?' · 中断 '+row.interrupted+' 次':''}{row.mode==='blocked'&&row.path_template?' · '+row.path_template:''}{row.mode==='blocked'&&row.content_type?' · '+row.content_type:''}</small>
      </div>
      <div className="traffic-entry-size">
       {row.mode==='relay'?<><strong className="traffic-bytes-relay">{size(row.size)}</strong><small>服务器中转</small></>
